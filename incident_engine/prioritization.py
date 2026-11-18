@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 from .correlation import parse_timestamp
@@ -28,9 +27,15 @@ def calculate_priority(
     alert_points = round(config.priority_alert_count_weight * count_ratio)
 
     attack_points = 0
+    def normalize_attack_type(value: object) -> str:
+        return " ".join(str(value).strip().casefold().split())
+
     for alert in alert_list:
-        attack_type = str(alert["attack_type"])
-        attack_points = max(attack_points, config.attack_category_priority_weights.get(attack_type, 0))
+        normalized_attack_type = normalize_attack_type(alert["attack_type"])
+        for configured_type, points in config.attack_category_priority_weights.items():
+            if normalize_attack_type(configured_type) == normalized_attack_type:
+                attack_points = max(attack_points, points)
+                break
 
     confidences = [float(alert["confidence"]) for alert in alert_list]
     confidence_points = round(config.priority_confidence_weight * (sum(confidences) / len(confidences)))
@@ -44,9 +49,12 @@ def calculate_priority(
     ]
     oldest = min(timestamps)
     newest = max(timestamps)
-    span_minutes = max((newest - oldest).total_seconds() / 60, 0)
-    timing_ratio = max(0, 1 - span_minutes / max(config.time_window_minutes, 1))
-    timing_points = round(config.priority_timing_weight * timing_ratio)
+    if len(alert_list) == 1:
+        timing_points = 0
+    else:
+        span_minutes = max((newest - oldest).total_seconds() / 60, 0)
+        timing_ratio = max(0, 1 - span_minutes / max(config.time_window_minutes, 1))
+        timing_points = round(config.priority_timing_weight * timing_ratio)
 
     score = severity_points + alert_points + attack_points + confidence_points + timing_points
     return max(0, min(100, score))

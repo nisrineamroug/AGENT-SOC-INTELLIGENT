@@ -48,19 +48,23 @@ Severity starts at `Low` and is raised deterministically from:
 
 - configured category-to-severity mappings
 - average confidence
-- maximum confidence
 - correlated alert count
+- alerts per minute
 
-Default confidence/count thresholds are:
+One isolated alert does not receive a High or Critical severity solely because its confidence is 0.95 or higher.
+
+Default confidence/count/frequency thresholds:
 
 | Rule | Threshold |
 |---|---:|
-| Critical | at least 40 alerts and average confidence >= 0.95 |
-| High | at least 10 alerts and average confidence >= 0.85, maximum confidence >= 0.95, or Critical category mapping |
-| Medium | at least 3 alerts, average confidence >= 0.70, or Medium/High category mapping |
+| Critical | at least 40 alerts, average confidence >= 0.95, and frequency >= 2.0/minute |
+| High | at least 10 alerts, average confidence >= 0.85, and frequency >= 1.0/minute |
+| Medium | at least 3 alerts and average confidence >= 0.70, or at least 2 alerts at >= 0.25/minute |
 | Low | none of the above |
 
-A configured Critical category mapping produces Critical. A configured High category mapping produces High.
+Attack category mappings are configurable and matched case-insensitively after trimming/collapsing whitespace. Default severity mappings are Brute Force = Medium, DoS/DDoS = Critical, Web Attack = High, Port Scan = Medium, Botnet = High, and Infiltration = Critical. These category mappings act as corroborated category rules, not an automatic one-alert Critical or High shortcut.
+
+Each severity explanation includes the observed count, maximum/average confidence, frequency, and a `Triggered rules` section naming the rule or fallback that produced the result.
 
 ## Priority formula
 
@@ -78,9 +82,13 @@ Defaults:
 
 - severity: Critical 40, High 30, Medium 20, Low 10
 - alert count: up to 20 points, reaching full weight at 20 correlated alerts
-- attack category: configured mapping per attack type, default 0
+- attack category: configurable per attack type
 - confidence: up to 20 points, based on average confidence
 - timing: up to 10 points, decreasing with cluster span across the configured time window
+
+Default category priority weights are Brute Force = 20, DoS/DDoS = 30, Web Attack = 25, Port Scan = 10, Botnet = 25, and Infiltration = 30. Category matching uses trimmed, case-folded, whitespace-normalized labels.
+
+A single alert receives zero timing points. Only clusters containing at least two alerts can earn timing points.
 
 The formula is implemented in `prioritization.py` and all thresholds and weights are parameters of `EngineConfig`.
 

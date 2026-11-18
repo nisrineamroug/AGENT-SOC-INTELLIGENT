@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
+from .correlation import parse_timestamp
+
 if TYPE_CHECKING:
     from .incident_engine import EngineConfig
 
@@ -27,19 +29,15 @@ def lookup_category_mapping(mapping: dict[str, str], attack_type: object) -> str
 def _calculate_frequency(alert_list: list[Mapping[str, object]], config: "EngineConfig") -> float:
     if len(alert_list) <= 1:
         return 0.0
-    timestamps = []
-    from .correlation import parse_timestamp
-
-    for alert in alert_list:
-        timestamps.append(
-            parse_timestamp(
-                alert["timestamp"],
-                config.assume_naive_timestamps_as_utc,
-            )
+    timestamps = [
+        parse_timestamp(
+            alert["timestamp"],
+            config.assume_naive_timestamps_as_utc,
         )
+        for alert in alert_list
+    ]
     span_minutes = max((max(timestamps) - min(timestamps)).total_seconds() / 60, 0)
-    window_minutes = max(config.time_window_minutes, 1)
-    observed_minutes = max(span_minutes, 1 / window_minutes)
+    observed_minutes = max(span_minutes, config.min_frequency_observation_minutes)
     return len(alert_list) / observed_minutes
 
 

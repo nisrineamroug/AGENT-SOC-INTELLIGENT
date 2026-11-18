@@ -1,6 +1,6 @@
 from .correlation import parse_timestamp
 from .incident_engine import EngineConfig, IncidentEngine
-from .severity import assign_severity
+from .severity import _calculate_frequency, assign_severity
 
 
 def alert(alert_id: str, timestamp: str, attack_type: str = "SAMPLE-ATTACK-A",
@@ -251,6 +251,32 @@ def test_frequency_is_a_configurable_severity_factor() -> None:
     assert default_severity == "Medium"
     assert configured_severity == "Low"
     assert "Triggered rules:" in configured_explanation
+
+
+def test_identical_timestamps_use_configurable_minimum_observation_period() -> None:
+    alerts = [
+        alert(
+            f"ALT-SAMPLE-IDENTICAL-{index}",
+            "2017-07-04T09:15:00Z",
+            "SAMPLE-ATTACK",
+            confidence=0.90,
+        )
+        for index in range(10)
+    ]
+
+    default_frequency = _calculate_frequency(alerts, EngineConfig())
+    shorter_frequency = _calculate_frequency(
+        alerts,
+        EngineConfig(min_frequency_observation_minutes=0.5),
+    )
+    longer_frequency = _calculate_frequency(
+        alerts,
+        EngineConfig(min_frequency_observation_minutes=2.0),
+    )
+
+    assert default_frequency == 10.0
+    assert shorter_frequency == 20.0
+    assert longer_frequency == 5.0
 
 
 def test_attack_category_matching_is_case_and_whitespace_insensitive() -> None:

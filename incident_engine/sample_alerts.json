@@ -1,0 +1,29 @@
+[
+  {
+    "alert_id": "ALT-SAMPLE-001",
+    "timestamp": "2017-07-04T09:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_ip": "198.51.100.20",
+    "attack_type": "SAMPLE-BRUTE-FORCE",
+    "prediction": "Malicious",
+    "confidence": 0.96
+  },
+  {
+    "alert_id": "ALT-SAMPLE-002",
+    "timestamp": "2017-07-04T09:16:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_ip": "198.51.100.20",
+    "attack_type": "SAMPLE-BRUTE-FORCE",
+    "prediction": "Malicious",
+    "confidence": 0.94
+  },
+  {
+    "alert_id": "ALT-SAMPLE-BENIGN",
+    "timestamp": "2017-07-04T09:17:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_ip": "198.51.100.21",
+    "attack_type": "SAMPLE-BENIGN",
+    "prediction": "Benign",
+    "confidence": 0.99
+  }
+]

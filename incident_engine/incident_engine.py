@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -32,8 +32,20 @@ class EngineConfig:
     critical_alert_count: int = 40
     high_alert_count: int = 10
     medium_alert_count: int = 3
+    critical_alerts_per_minute: float = 2.0
+    high_alerts_per_minute: float = 1.0
+    medium_alerts_per_minute: float = 0.25
 
-    attack_category_severity: dict[str, str] = field(default_factory=dict)
+    attack_category_severity: dict[str, str] = field(
+        default_factory=lambda: {
+            "Brute Force": "Medium",
+            "DoS/DDoS": "Critical",
+            "Web Attack": "High",
+            "Port Scan": "Medium",
+            "Botnet": "High",
+            "Infiltration": "Critical",
+        }
+    )
     severity_priority_weights: dict[str, int] = field(
         default_factory=lambda: {
             "Critical": 40,
@@ -42,7 +54,16 @@ class EngineConfig:
             "Low": 10,
         }
     )
-    attack_category_priority_weights: dict[str, int] = field(default_factory=dict)
+    attack_category_priority_weights: dict[str, int] = field(
+        default_factory=lambda: {
+            "Brute Force": 20,
+            "DoS/DDoS": 30,
+            "Web Attack": 25,
+            "Port Scan": 10,
+            "Botnet": 25,
+            "Infiltration": 30,
+        }
+    )
     priority_alert_count_weight: int = 20
     priority_alert_count_full: int = 20
     priority_confidence_weight: int = 20
@@ -81,13 +102,43 @@ class IncidentEngine:
             return json.load(schema_file)
 
     def validate_alert(self, alert: Mapping[str, object]) -> list[str]:
-        return [
-            f"{'.'.join(str(part) for part in error.absolute_path) or 'alert'}: {error.message}"
-            for error in sorted(
-                self._alert_validator.iter_errors(alert),
-                key=lambda item: list(item.absolute_path),
+        timestamp = alert.get("timestamp")
+        if isinstance(timestamp, str):
+            normalized = timestamp.strip()
+            if "T" in normalized and not normalized.endswith(("Z", "+00:00", "-00:00")):
+                try:
+                    from datetime import datetime
+                    datetime.fromisoformat(normalized.replace("Z", "+00:00"))
+                    if "+" not in normalized and "-" not in normalized[10:]:
+                        if not self.config.assume_naive_timestamps_as_utc:
+                            raise ValueError("timestamp must include a UTC offset")
+                except ValueError:
+                    raise
+                except Exception:
+                    pass
+        errors = []
+        for error in sorted(
+            self._alert_validator.iter_errors(alert),
+            key=lambda item: list(item.absolute_path),
+        ):
+            if (
+                list(error.absolute_path) == ["timestamp"]
+                and error.validator == "format"
+                and self.config.assume_naive_timestamps_as_utc
+            ):
+                timestamp = alert.get("timestamp")
+                if isinstance(timestamp, str):
+                    try:
+                        from .correlation import parse_timestamp
+
+                        parse_timestamp(timestamp, assume_naive_as_utc=True)
+                        continue
+                    except ValueError:
+                        pass
+            errors.append(
+                f"{'.'.join(str(part) for part in error.absolute_path) or 'alert'}: {error.message}"
             )
-        ]
+        return errors
 
     def process(
         self,

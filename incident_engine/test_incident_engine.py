@@ -1,5 +1,6 @@
 from .correlation import parse_timestamp
 from .incident_engine import EngineConfig, IncidentEngine
+from .severity import assign_severity
 
 
 def alert(alert_id: str, timestamp: str, attack_type: str = "SAMPLE-ATTACK-A",
@@ -98,16 +99,32 @@ def test_duplicate_alert_does_not_create_duplicate_incident() -> None:
 
 
 def test_category_mapping_is_configurable_without_hardcoded_labels() -> None:
-    engine = IncidentEngine(
+    alerts = [
+        alert(
+            f"ALT-SAMPLE-CUSTOM-{index}",
+            f"2017-07-04T09:15:{index:02d}Z",
+            "SAMPLE-CUSTOM-LABEL",
+            confidence=0.99,
+        )
+        for index in range(3)
+    ]
+    mapped_engine = IncidentEngine(
         EngineConfig(
             attack_category_severity={"SAMPLE-CUSTOM-LABEL": "Critical"},
             critical_alert_count=100,
         )
     )
-    incident, _, _ = engine.process(
-        [alert("ALT-SAMPLE-CUSTOM", "2017-07-04T09:15:00Z", "SAMPLE-CUSTOM-LABEL", confidence=0.50)]
+    unmapped_engine = IncidentEngine(
+        EngineConfig(
+            attack_category_severity={},
+            critical_alert_count=100,
+        )
     )
-    assert incident[0]["severity"] == "Critical"
+    mapped_incidents, _, _ = mapped_engine.process(alerts)
+    unmapped_incidents, _, _ = unmapped_engine.process(alerts)
+
+    assert mapped_incidents[0]["severity"] == "High"
+    assert unmapped_incidents[0]["severity"] == "Medium"
 
 
 def test_invalid_alert_confidence_is_reported() -> None:
@@ -162,3 +179,133 @@ def test_naive_timestamp_can_be_rejected_by_configuration() -> None:
         assert str(error) == "timestamp must include a UTC offset"
     else:
         raise AssertionError("Offsetless timestamp should be rejected")
+
+
+def test_single_high_confidence_alert_is_not_high_without_frequency() -> None:
+    config = EngineConfig()
+    severity, explanation = assign_severity(
+        [alert("ALT-SAMPLE-001", "2017-07-04T09:15:00Z", "SAMPLE-ATTACK", confidence=0.99)],
+        config,
+    )
+    assert severity == "Low"
+    assert "Triggered rules:" in explanation
+    assert "default Low fallback" in explanation
+
+
+def test_severity_levels_and_explicit_trigger_rules() -> None:
+    medium_config = EngineConfig()
+    medium_alerts = [
+        alert(
+            f"ALT-SAMPLE-M-{index}",
+            f"2017-07-04T09:{15 + index:02d}:00Z",
+            "Port Scan",
+            confidence=0.80,
+        )
+        for index in range(3)
+    ]
+    medium, medium_explanation = assign_severity(medium_alerts, medium_config)
+    assert medium == "Medium"
+    assert "Triggered rules:" in medium_explanation
+
+    high_alerts = [
+        alert(
+            f"ALT-SAMPLE-H-{index}",
+            f"2017-07-04T09:{15 + index:02d}:00Z",
+            "Web Attack",
+            confidence=0.90,
+        )
+        for index in range(10)
+    ]
+    high, high_explanation = assign_severity(high_alerts, medium_config)
+    assert high == "High"
+    assert "Triggered rules:" in high_explanation
+
+    critical_alerts = [
+        alert(
+            f"ALT-SAMPLE-C-{index}",
+            f"2017-07-04T09:15:{index // 2:02d}Z",
+            "DoS/DDoS",
+            confidence=0.99,
+        )
+        for index in range(40)
+    ]
+    critical, critical_explanation = assign_severity(critical_alerts, medium_config)
+    assert critical == "Critical"
+    assert "Triggered rules:" in critical_explanation
+
+
+def test_frequency_is_a_configurable_severity_factor() -> None:
+    alerts = [
+        alert("ALT-SAMPLE-F-1", "2017-07-04T09:15:00Z", "SAMPLE-ATTACK", confidence=0.50),
+        alert("ALT-SAMPLE-F-2", "2017-07-04T09:15:30Z", "SAMPLE-ATTACK", confidence=0.50),
+        alert("ALT-SAMPLE-F-3", "2017-07-04T09:16:00Z", "SAMPLE-ATTACK", confidence=0.50),
+    ]
+    default_severity, _ = assign_severity(
+        alerts,
+        EngineConfig(medium_alerts_per_minute=0.25),
+    )
+    configured_severity, configured_explanation = assign_severity(
+        alerts,
+        EngineConfig(medium_alerts_per_minute=10.0),
+    )
+    assert default_severity == "Medium"
+    assert configured_severity == "Low"
+    assert "Triggered rules:" in configured_explanation
+
+
+def test_attack_category_matching_is_case_and_whitespace_insensitive() -> None:
+    alerts = [
+        alert(
+            f"ALT-SAMPLE-CUSTOM-NORM-{index}",
+            "2017-07-04T09:15:00Z",
+            " CUSTOM attack ",
+            confidence=0.90,
+        )
+        for index in range(3)
+    ]
+    mapped_engine = IncidentEngine(
+        EngineConfig(
+            attack_category_severity={"  custom   Attack  ": "High"},
+            attack_category_priority_weights={"  custom   Attack  ": 44},
+        )
+    )
+    unmapped_engine = IncidentEngine(
+        EngineConfig(
+            attack_category_severity={},
+            attack_category_priority_weights={},
+        )
+    )
+    mapped_incidents, _, mapped_invalid = mapped_engine.process(alerts)
+    unmapped_incidents, _, unmapped_invalid = unmapped_engine.process(alerts)
+
+    assert mapped_invalid == []
+    assert unmapped_invalid == []
+    assert mapped_incidents[0]["severity"] == "High"
+    assert unmapped_incidents[0]["severity"] == "Medium"
+    assert mapped_incidents[0]["priority_score"] == 100
+    assert unmapped_incidents[0]["priority_score"] == 51
+
+
+def test_priority_stays_in_range_and_single_alert_gets_no_timing_points() -> None:
+    config = EngineConfig(
+        severity_priority_weights={"Low": 200, "Medium": 200, "High": 200, "Critical": 200},
+        priority_alert_count_weight=200,
+        priority_confidence_weight=200,
+        priority_timing_weight=200,
+    )
+    single = [
+        alert("ALT-SAMPLE-SINGLE", "2017-07-04T09:15:00Z", "DoS/DDoS", confidence=1.0)
+    ]
+    from .prioritization import calculate_priority
+
+    single_score = calculate_priority(single, "Critical", config)
+    assert single_score == 100
+
+    low_config = EngineConfig(
+        attack_category_priority_weights={},
+        priority_alert_count_weight=0,
+        priority_confidence_weight=0,
+        priority_timing_weight=10,
+    )
+    low_score = calculate_priority(single, "Low", low_config)
+    assert low_score == 10

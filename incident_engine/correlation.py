@@ -31,6 +31,7 @@ def correlate_alerts(
     """Group alerts by an exact four-field key and an overlapping time window."""
     window = timedelta(minutes=config.time_window_minutes)
     clusters: list[list[dict]] = []
+    cluster_index: dict[tuple[object, object, object], list[dict]] = {}
 
     ordered = sorted(
         (dict(alert) for alert in alerts),
@@ -49,29 +50,25 @@ def correlate_alerts(
             alert["destination_ip"],
             alert["attack_type"],
         )
-        matching_cluster: list[dict] | None = None
-        for cluster in clusters:
-            if not cluster:
-                continue
-            first = cluster[0]
-            cluster_key = (
-                first["source_ip"],
-                first["destination_ip"],
-                first["attack_type"],
+        matching_cluster = cluster_index.get(key)
+        if matching_cluster:
+            newest_alert = matching_cluster[-1]
+            newest_time = parse_timestamp(
+                newest_alert["timestamp"],
+                config.assume_naive_timestamps_as_utc,
             )
-            newest_time = max(
-                parse_timestamp(
-                    item["timestamp"],
-                    config.assume_naive_timestamps_as_utc,
-                )
-                for item in cluster
-            )
-            if cluster_key == key and alert_time - newest_time <= window:
-                matching_cluster = cluster
-                break
-        if matching_cluster is None:
-            clusters.append([alert])
         else:
+            newest_time = None
+
+        if matching_cluster is None:
+            matching_cluster = [alert]
+            clusters.append(matching_cluster)
+            cluster_index[key] = matching_cluster
+        elif newest_time is not None and alert_time - newest_time <= window:
             matching_cluster.append(alert)
+        else:
+            matching_cluster = [alert]
+            clusters.append(matching_cluster)
+            cluster_index[key] = matching_cluster
 
     return clusters

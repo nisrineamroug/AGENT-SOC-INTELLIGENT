@@ -1,5 +1,6 @@
 from .correlation import parse_timestamp
 from .incident_engine import EngineConfig, IncidentEngine
+from .prioritization import calculate_priority
 from .severity import _calculate_frequency, assign_severity
 
 
@@ -98,6 +99,48 @@ def test_duplicate_alert_does_not_create_duplicate_incident() -> None:
     assert second_incidents == []
 
 
+def test_later_batch_extends_the_open_incident() -> None:
+    engine = IncidentEngine(EngineConfig(time_window_minutes=5))
+    first = alert(
+        "ALT-SAMPLE-LATER-001",
+        "2017-07-04T09:15:00Z",
+        "SAMPLE-ONGOING",
+    )
+    later = alert(
+        "ALT-SAMPLE-LATER-002",
+        "2017-07-04T09:16:00Z",
+        "SAMPLE-ONGOING",
+    )
+
+    first_incidents, _, _ = engine.process([first])
+    later_incidents, _, _ = engine.process([later])
+
+    assert len(first_incidents) == 1
+    assert len(later_incidents) == 1
+    assert later_incidents[0]["incident_id"] == first_incidents[0]["incident_id"]
+    assert later_incidents[0]["alert_ids"] == [
+        "ALT-SAMPLE-LATER-001",
+        "ALT-SAMPLE-LATER-002",
+    ]
+    assert later_incidents[0]["updated_at"] == "2017-07-04T09:16:00Z"
+
+
+def test_repeated_alert_is_never_added_to_existing_incident_twice() -> None:
+    engine = IncidentEngine()
+    sample = alert(
+        "ALT-SAMPLE-REPEAT",
+        "2017-07-04T09:15:00Z",
+        "SAMPLE-ONGOING",
+    )
+
+    first_incidents, _, _ = engine.process([sample])
+    repeated_incidents, _, _ = engine.process([sample])
+
+    assert len(first_incidents) == 1
+    assert repeated_incidents == []
+    assert first_incidents[0]["alert_ids"] == ["ALT-SAMPLE-REPEAT"]
+
+
 def test_category_mapping_is_configurable_without_hardcoded_labels() -> None:
     alerts = [
         alert(
@@ -171,14 +214,31 @@ def test_naive_timestamp_can_be_rejected_by_configuration() -> None:
     engine = IncidentEngine(
         EngineConfig(assume_naive_timestamps_as_utc=False)
     )
-    try:
-        engine.process(
-            [alert("ALT-SAMPLE-NAIVE", "2017-07-04T09:15:00")]
-        )
-    except ValueError as error:
-        assert str(error) == "timestamp must include a UTC offset"
-    else:
-        raise AssertionError("Offsetless timestamp should be rejected")
+    incidents, benign, invalid = engine.process(
+        [alert("ALT-SAMPLE-NAIVE", "2017-07-04T09:15:00")]
+    )
+    assert incidents == []
+    assert benign == []
+    assert invalid
+    assert "timestamp" in invalid[0]
+    assert "UTC offset" in invalid[0]
+
+
+def test_malformed_timestamp_is_skipped_without_stopping_valid_alerts() -> None:
+    engine = IncidentEngine(
+        EngineConfig(assume_naive_timestamps_as_utc=False)
+    )
+    malformed = alert("ALT-SAMPLE-MALFORMED", "not-a-timestamp")
+    valid = alert("ALT-SAMPLE-VALID", "2017-07-04T09:15:00Z")
+
+    incidents, benign, invalid = engine.process([malformed, valid])
+
+    assert len(incidents) == 1
+    assert incidents[0]["alert_ids"] == ["ALT-SAMPLE-VALID"]
+    assert benign == []
+    assert len(invalid) == 1
+    assert "ALT-SAMPLE-MALFORMED" in invalid[0]
+    assert "timestamp" in invalid[0]
 
 
 def test_single_high_confidence_alert_is_not_high_without_frequency() -> None:
@@ -309,7 +369,7 @@ def test_attack_category_matching_is_case_and_whitespace_insensitive() -> None:
     assert mapped_incidents[0]["severity"] == "High"
     assert unmapped_incidents[0]["severity"] == "Medium"
     assert mapped_incidents[0]["priority_score"] == 100
-    assert unmapped_incidents[0]["priority_score"] == 51
+    assert unmapped_incidents[0]["priority_score"] == 46
 
 
 def test_priority_stays_in_range_and_single_alert_gets_no_timing_points() -> None:
@@ -335,3 +395,28 @@ def test_priority_stays_in_range_and_single_alert_gets_no_timing_points() -> Non
     )
     low_score = calculate_priority(single, "Low", low_config)
     assert low_score == 10
+
+
+def test_default_priority_weights_maximum_is_exactly_100_and_strong_incident_is_not_forced_to_100() -> None:
+    config = EngineConfig()
+    maximum_alerts = [
+        alert(
+            f"ALT-SAMPLE-MAX-{index}",
+            "2017-07-04T09:15:00Z",
+            "DoS/DDoS",
+            confidence=1.0,
+        )
+        for index in range(40)
+    ]
+    strong_alerts = [
+        alert(
+            f"ALT-SAMPLE-STRONG-{index}",
+            f"2017-07-04T09:15:{index:02d}Z",
+            "Web Attack",
+            confidence=0.90,
+        )
+        for index in range(10)
+    ]
+
+    assert calculate_priority(maximum_alerts, "Critical", config) == 100
+    assert calculate_priority(strong_alerts, "High", config) == 79

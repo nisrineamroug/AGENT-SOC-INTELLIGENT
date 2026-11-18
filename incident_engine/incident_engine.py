@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from .correlation import correlate_alerts
+from .correlation import correlate_alerts, parse_timestamp
 from .prioritization import calculate_priority
 from .severity import assign_severity
 
@@ -57,17 +58,17 @@ class EngineConfig:
     )
     attack_category_priority_weights: dict[str, int] = field(
         default_factory=lambda: {
-            "Brute Force": 20,
-            "DoS/DDoS": 30,
-            "Web Attack": 25,
-            "Port Scan": 10,
-            "Botnet": 25,
-            "Infiltration": 30,
+            "Brute Force": 12,
+            "DoS/DDoS": 20,
+            "Web Attack": 17,
+            "Port Scan": 7,
+            "Botnet": 17,
+            "Infiltration": 20,
         }
     )
-    priority_alert_count_weight: int = 20
+    priority_alert_count_weight: int = 15
     priority_alert_count_full: int = 20
-    priority_confidence_weight: int = 20
+    priority_confidence_weight: int = 15
     priority_timing_weight: int = 10
 
     incident_id_prefix: str = "INC"
@@ -96,6 +97,8 @@ class IncidentEngine:
         )
         self._next_incident_number = 1
         self._known_alert_ids: set[str] = set()
+        self._open_incidents: dict[tuple[object, object, object], dict] = {}
+        self._open_incident_alerts: dict[tuple[object, object, object], list[dict]] = {}
 
     @staticmethod
     def _load_schema(path: Path) -> dict:
@@ -103,39 +106,25 @@ class IncidentEngine:
             return json.load(schema_file)
 
     def validate_alert(self, alert: Mapping[str, object]) -> list[str]:
+        errors = []
         timestamp = alert.get("timestamp")
         if isinstance(timestamp, str):
-            normalized = timestamp.strip()
-            if "T" in normalized and not normalized.endswith(("Z", "+00:00", "-00:00")):
-                try:
-                    from datetime import datetime
-                    datetime.fromisoformat(normalized.replace("Z", "+00:00"))
-                    if "+" not in normalized and "-" not in normalized[10:]:
-                        if not self.config.assume_naive_timestamps_as_utc:
-                            raise ValueError("timestamp must include a UTC offset")
-                except ValueError:
-                    raise
-                except Exception:
-                    pass
-        errors = []
+            try:
+                parse_timestamp(
+                    timestamp,
+                    assume_naive_as_utc=self.config.assume_naive_timestamps_as_utc,
+                )
+            except ValueError as timestamp_error:
+                errors.append(f"timestamp: {timestamp_error}")
+        elif "timestamp" not in alert:
+            pass
+
         for error in sorted(
             self._alert_validator.iter_errors(alert),
             key=lambda item: list(item.absolute_path),
         ):
-            if (
-                list(error.absolute_path) == ["timestamp"]
-                and error.validator == "format"
-                and self.config.assume_naive_timestamps_as_utc
-            ):
-                timestamp = alert.get("timestamp")
-                if isinstance(timestamp, str):
-                    try:
-                        from .correlation import parse_timestamp
-
-                        parse_timestamp(timestamp, assume_naive_as_utc=True)
-                        continue
-                    except ValueError:
-                        pass
+            if list(error.absolute_path) == ["timestamp"] and error.validator == "format":
+                continue
             errors.append(
                 f"{'.'.join(str(part) for part in error.absolute_path) or 'alert'}: {error.message}"
             )
@@ -174,18 +163,75 @@ class IncidentEngine:
             if not new_alert_ids:
                 continue
 
-            severity, severity_explanation = assign_severity(cluster, self.config)
-            priority = calculate_priority(cluster, severity, self.config)
-            description = self._describe_cluster(cluster)
-            incident = {
-                "incident_id": f"{self.config.incident_id_prefix}-{self._next_incident_number:04d}",
-                "alert_ids": alert_ids,
-                "attack_type": str(cluster[0]["attack_type"]),
+            new_alerts = [
+                alert for alert in cluster
+                if str(alert["alert_id"]) not in self._known_alert_ids
+            ]
+            key = (
+                cluster[0]["source_ip"],
+                cluster[0]["destination_ip"],
+                cluster[0]["attack_type"],
+            )
+            open_alerts = self._open_incident_alerts.get(key)
+            open_incident = self._open_incidents.get(key)
+            extend_existing = False
+
+            if open_alerts and open_incident:
+                existing_newest = max(
+                    parse_timestamp(
+                        alert["timestamp"],
+                        self.config.assume_naive_timestamps_as_utc,
+                    )
+                    for alert in open_alerts
+                )
+                batch_newest = max(
+                    parse_timestamp(
+                        alert["timestamp"],
+                        self.config.assume_naive_timestamps_as_utc,
+                    )
+                    for alert in new_alerts
+                )
+                extend_existing = (
+                    batch_newest - existing_newest
+                    <= timedelta(minutes=self.config.time_window_minutes)
+                )
+
+            if extend_existing:
+                combined_alerts = list(open_alerts)
+                combined_ids = {str(alert["alert_id"]) for alert in combined_alerts}
+                for alert in new_alerts:
+                    if str(alert["alert_id"]) not in combined_ids:
+                        combined_alerts.append(alert)
+                        combined_ids.add(str(alert["alert_id"]))
+                incident = open_incident
+            else:
+                combined_alerts = new_alerts
+                incident = {
+                    "incident_id": f"{self.config.incident_id_prefix}-{self._next_incident_number:04d}",
+                    "status": "Open",
+                }
+                self._next_incident_number += 1
+
+            severity, _ = assign_severity(combined_alerts, self.config)
+            priority = calculate_priority(combined_alerts, severity, self.config)
+            description = self._describe_cluster(combined_alerts)
+            timestamps = [
+                parse_timestamp(
+                    alert["timestamp"],
+                    self.config.assume_naive_timestamps_as_utc,
+                )
+                for alert in combined_alerts
+            ]
+            incident.update({
+                "alert_ids": [str(alert["alert_id"]) for alert in combined_alerts],
+                "attack_type": str(combined_alerts[0]["attack_type"]),
                 "severity": severity,
                 "priority_score": priority,
                 "description": description,
                 "status": "Open",
-            }
+                "created_at": self._format_utc_timestamp(min(timestamps)),
+                "updated_at": self._format_utc_timestamp(max(timestamps)),
+            })
             contract_errors = list(self._incident_validator.iter_errors(incident))
             if contract_errors:
                 raise AlertValidationError(
@@ -193,10 +239,15 @@ class IncidentEngine:
                     + "; ".join(error.message for error in contract_errors)
                 )
             incidents.append(incident)
-            self._known_alert_ids.update(alert_ids)
-            self._next_incident_number += 1
+            self._known_alert_ids.update(str(alert["alert_id"]) for alert in new_alerts)
+            self._open_incidents[key] = incident
+            self._open_incident_alerts[key] = combined_alerts
 
         return incidents, benign, errors
+
+    @staticmethod
+    def _format_utc_timestamp(timestamp) -> str:
+        return timestamp.isoformat().replace("+00:00", "Z")
 
     @staticmethod
     def _describe_cluster(cluster: Sequence[Mapping[str, object]]) -> str:

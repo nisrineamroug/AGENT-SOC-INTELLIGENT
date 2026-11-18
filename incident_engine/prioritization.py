@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
 from .correlation import parse_timestamp
+from .severity import normalize_attack_type
 
 if TYPE_CHECKING:
     from .incident_engine import EngineConfig
@@ -27,9 +28,6 @@ def calculate_priority(
     alert_points = round(config.priority_alert_count_weight * count_ratio)
 
     attack_points = 0
-    def normalize_attack_type(value: object) -> str:
-        return " ".join(str(value).strip().casefold().split())
-
     for alert in alert_list:
         normalized_attack_type = normalize_attack_type(alert["attack_type"])
         for configured_type, points in config.attack_category_priority_weights.items():

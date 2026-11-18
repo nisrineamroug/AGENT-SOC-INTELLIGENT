@@ -32,6 +32,7 @@ class EngineConfig:
     critical_alert_count: int = 40
     high_alert_count: int = 10
     medium_alert_count: int = 3
+    min_frequency_observation_minutes: float = 1.0
     critical_alerts_per_minute: float = 2.0
     high_alerts_per_minute: float = 1.0
     medium_alerts_per_minute: float = 0.25

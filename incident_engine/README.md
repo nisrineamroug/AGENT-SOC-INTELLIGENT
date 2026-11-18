@@ -62,6 +62,8 @@ Default confidence/count/frequency thresholds:
 | Medium | at least 3 alerts and average confidence >= 0.70, or at least 2 alerts at >= 0.25/minute |
 | Low | none of the above |
 
+Frequency uses the alert span, but identical timestamps are never observed over zero minutes. `min_frequency_observation_minutes` is the configurable minimum observation period and defaults to `1.0`. Ten alerts at an identical timestamp therefore calculate as 10 alerts/minute; setting the minimum period to `0.5` calculates as 20 alerts/minute, while `2.0` calculates as 5 alerts/minute.
+
 Attack category mappings are configurable and matched case-insensitively after trimming/collapsing whitespace. Default severity mappings are Brute Force = Medium, DoS/DDoS = Critical, Web Attack = High, Port Scan = Medium, Botnet = High, and Infiltration = Critical. These category mappings act as corroborated category rules, not an automatic one-alert Critical or High shortcut.
 
 Each severity explanation includes the observed count, maximum/average confidence, frequency, and a `Triggered rules` section naming the rule or fallback that produced the result.

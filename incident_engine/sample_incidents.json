@@ -1,0 +1,11 @@
+[
+  {
+    "incident_id": "INC-SAMPLE-0001",
+    "alert_ids": ["ALT-SAMPLE-001", "ALT-SAMPLE-002"],
+    "attack_type": "SAMPLE-BRUTE-FORCE",
+    "severity": "High",
+    "priority_score": 87,
+    "description": "Repeated SAMPLE-BRUTE-FORCE activity involving 2 alerts from 192.0.2.10 to 198.51.100.20",
+    "status": "Open"
+  }
+]

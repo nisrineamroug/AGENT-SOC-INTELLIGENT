@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from datetime import timedelta
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -116,8 +117,6 @@ class IncidentEngine:
                 )
             except ValueError as timestamp_error:
                 errors.append(f"timestamp: {timestamp_error}")
-        elif "timestamp" not in alert:
-            pass
 
         for error in sorted(
             self._alert_validator.iter_errors(alert),
@@ -138,18 +137,24 @@ class IncidentEngine:
         benign: list[dict] = []
         malicious: list[dict] = []
         errors: list[str] = []
+        batch_alert_ids: set[str] = set()
+        benign_labels = {
+            str(label).strip().lower()
+            for label in self.config.benign_prediction_labels
+        }
 
         for alert in alerts:
+            alert_id = str(alert.get("alert_id", "<missing>"))
+            if alert_id in batch_alert_ids:
+                errors.append(f"{alert_id}: duplicate alert_id in batch")
+                continue
+            batch_alert_ids.add(alert_id)
+
             validation_errors = self.validate_alert(alert)
             if validation_errors:
-                alert_id = str(alert.get("alert_id", "<missing>"))
                 errors.append(f"{alert_id}: {'; '.join(validation_errors)}")
                 continue
             prediction = str(alert["prediction"]).strip().lower()
-            benign_labels = {
-                str(label).strip().lower()
-                for label in self.config.benign_prediction_labels
-            }
             if prediction in benign_labels:
                 benign.append(dict(alert))
             else:
@@ -212,9 +217,15 @@ class IncidentEngine:
                 }
                 self._next_incident_number += 1
 
-            severity, _ = assign_severity(combined_alerts, self.config)
+            severity, severity_explanation = assign_severity(combined_alerts, self.config)
             priority = calculate_priority(combined_alerts, severity, self.config)
             description = self._describe_cluster(combined_alerts)
+            if "Triggered rules:" in severity_explanation:
+                triggered_rules = severity_explanation.split("Triggered rules:", 1)[1].strip()
+                if triggered_rules:
+                    description = f"{description}. Triggered rules: {triggered_rules}"
+            if not description:
+                description = f"{severity} correlated incident"
             timestamps = [
                 parse_timestamp(
                     alert["timestamp"],
@@ -228,17 +239,17 @@ class IncidentEngine:
                 "severity": severity,
                 "priority_score": priority,
                 "description": description,
-                "status": "Open",
                 "created_at": self._format_utc_timestamp(min(timestamps)),
                 "updated_at": self._format_utc_timestamp(max(timestamps)),
             })
+            incident.setdefault("status", "Open")
             contract_errors = list(self._incident_validator.iter_errors(incident))
             if contract_errors:
                 raise AlertValidationError(
                     "Generated incident failed incident_schema.json: "
                     + "; ".join(error.message for error in contract_errors)
                 )
-            incidents.append(incident)
+            incidents.append(deepcopy(incident))
             self._known_alert_ids.update(str(alert["alert_id"]) for alert in new_alerts)
             self._open_incidents[key] = incident
             self._open_incident_alerts[key] = combined_alerts

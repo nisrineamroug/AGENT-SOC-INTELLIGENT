@@ -125,6 +125,40 @@ def test_later_batch_extends_the_open_incident() -> None:
     assert later_incidents[0]["updated_at"] == "2017-07-04T09:16:00Z"
 
 
+def test_returned_incident_is_a_copy_and_status_is_preserved_when_extended() -> None:
+    engine = IncidentEngine(EngineConfig(time_window_minutes=5))
+    first = alert(
+        "ALT-SAMPLE-COPY-001",
+        "2017-07-04T09:15:00Z",
+        "SAMPLE-ONGOING",
+    )
+    later = alert(
+        "ALT-SAMPLE-COPY-002",
+        "2017-07-04T09:16:00Z",
+        "SAMPLE-ONGOING",
+    )
+
+    first_incidents, _, _ = engine.process([first])
+    key = (
+        first["source_ip"],
+        first["destination_ip"],
+        first["attack_type"],
+    )
+    engine._open_incidents[key]["status"] = "Investigating"
+    returned_first = first_incidents[0]
+    returned_first["status"] = "Resolved"
+    returned_first["alert_ids"].clear()
+
+    later_incidents, _, _ = engine.process([later])
+
+    assert later_incidents[0]["status"] == "Investigating"
+    assert later_incidents[0]["alert_ids"] == [
+        "ALT-SAMPLE-COPY-001",
+        "ALT-SAMPLE-COPY-002",
+    ]
+    assert engine._open_incidents[key]["status"] == "Investigating"
+
+
 def test_repeated_alert_is_never_added_to_existing_incident_twice() -> None:
     engine = IncidentEngine()
     sample = alert(
@@ -241,6 +275,19 @@ def test_malformed_timestamp_is_skipped_without_stopping_valid_alerts() -> None:
     assert "timestamp" in invalid[0]
 
 
+def test_duplicate_alert_id_in_one_batch_is_reported_and_valid_alerts_continue() -> None:
+    engine = IncidentEngine()
+    repeated = alert("ALT-SAMPLE-DUPLICATE", "2017-07-04T09:15:00Z")
+    valid = alert("ALT-SAMPLE-VALID-IN-BATCH", "2017-07-04T09:16:00Z")
+
+    incidents, benign, invalid = engine.process([repeated, repeated, valid])
+
+    assert len(incidents) == 1
+    assert benign == []
+    assert len(invalid) == 1
+    assert invalid[0] == "ALT-SAMPLE-DUPLICATE: duplicate alert_id in batch"
+
+
 def test_single_high_confidence_alert_is_not_high_without_frequency() -> None:
     config = EngineConfig()
     severity, explanation = assign_severity(
@@ -250,6 +297,26 @@ def test_single_high_confidence_alert_is_not_high_without_frequency() -> None:
     assert severity == "Low"
     assert "Triggered rules:" in explanation
     assert "default Low fallback" in explanation
+
+
+def test_incident_description_includes_triggered_severity_rules() -> None:
+    engine = IncidentEngine()
+    alerts = [
+        alert(
+            f"ALT-SAMPLE-DESCRIPTION-{index}",
+            f"2017-07-04T09:15:{index:02d}Z",
+            "Port Scan",
+            confidence=0.80,
+        )
+        for index in range(3)
+    ]
+
+    incidents, _, invalid = engine.process(alerts)
+
+    assert invalid == []
+    assert len(incidents) == 1
+    assert "Triggered rules:" in incidents[0]["description"]
+    assert "medium count/confidence rule" in incidents[0]["description"]
 
 
 def test_severity_levels_and_explicit_trigger_rules() -> None:

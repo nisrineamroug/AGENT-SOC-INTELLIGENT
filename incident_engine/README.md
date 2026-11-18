@@ -96,6 +96,8 @@ The default maximum priority is exactly 100: severity 40 + alert count 15 + cate
 
 Ongoing incidents remain open and are keyed by `(source_ip, destination_ip, attack_type)`. Alerts within the configured time window extend the existing incident using the same incident ID, appended unique alert IDs, recalculated severity/priority, and updated `created_at`/`updated_at` timestamps. Repeated alert IDs are ignored and can never appear in two incidents.
 
+Incident descriptions include the severity engine's `Triggered rules` text, in addition to the activity summary. Both `created_at` and `updated_at` are derived from the earliest and latest timestamps of assigned alerts, respectively.
+
 The formula is implemented in `prioritization.py` and all thresholds and weights are parameters of `EngineConfig`.
 
 No attack label list is assumed or hardcoded. Category severity and category priority mappings are optional configuration.

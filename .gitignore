@@ -47,6 +47,3 @@ data/processed/
 models/*.pkl
 models/*.joblib
 outputs/
-
-__pycache__/ 
-*.pyc 

@@ -1,0 +1,52 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Test, coverage, and build artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.egg-info/
+dist/
+build/
+
+# Jupyter and local tooling
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local large data and generated outputs. Small, licensed sample data may be
+# committed explicitly; do not add a blanket rule for all data or model files.
+data/raw/
+data/processed/
+models/*.pkl
+models/*.joblib
+outputs/
+
+__pycache__/ 
+*.pyc 

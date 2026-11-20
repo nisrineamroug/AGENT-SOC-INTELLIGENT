@@ -1,0 +1,26 @@
+# Python 3.11 shared environment
+# Data and machine learning
+pandas>=2.1,<3
+numpy>=1.26,<3
+scikit-learn>=1.3,<2
+xgboost>=2.0,<4
+joblib>=1.3,<2
+
+# Backend and runtime validation
+fastapi>=0.104,<1
+uvicorn[standard]>=0.24,<1
+pydantic>=2.4,<3
+httpx>=0.25,<1
+
+# Dashboard and visualization
+streamlit>=1.28,<2
+plotly>=5.17,<7
+
+# AI analyst and configuration
+openai>=1.3,<3
+python-dotenv>=1.0,<2
+
+# Testing and shared contract validation
+pytest>=7.4,<9
+jsonschema>=4.19,<5
+

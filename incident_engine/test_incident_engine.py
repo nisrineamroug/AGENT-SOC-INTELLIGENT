@@ -2,6 +2,7 @@ from .correlation import parse_timestamp
 from .incident_engine import EngineConfig, IncidentEngine
 from .prioritization import calculate_priority
 from .severity import _calculate_frequency, assign_severity
+from detection.predict import generate_alert
 
 
 def alert(alert_id: str, timestamp: str, attack_type: str = "SAMPLE-ATTACK-A",
@@ -55,6 +56,39 @@ def test_benign_alert_is_separated_from_incidents() -> None:
     )
     incidents, benign, invalid = engine.process([benign_alert])
     assert incidents == []
+    assert benign == [benign_alert]
+    assert invalid == []
+
+
+def test_detection_alerts_are_consumed_by_incident_engine() -> None:
+    record = {
+        "Source IP": "192.0.2.10",
+        "Destination IP": "198.51.100.20",
+        "Timestamp": "2017-07-04T09:15:00Z",
+    }
+    first_alert = generate_alert(record, "Port Scan", 0.90, "ALT-LINA-001")
+    later_alert = generate_alert(
+        {**record, "Timestamp": "2017-07-04T09:16:00Z"},
+        "Port Scan",
+        0.91,
+        "ALT-LINA-002",
+    )
+    benign_alert = generate_alert(
+        {**record, "Timestamp": "2017-07-04T09:17:00Z"},
+        "Benign",
+        0.95,
+        "ALT-LINA-003",
+    )
+    assert first_alert is not None
+    assert later_alert is not None
+    assert benign_alert is not None
+
+    incidents, benign, invalid = IncidentEngine().process(
+        [first_alert, later_alert, benign_alert]
+    )
+
+    assert len(incidents) == 1
+    assert incidents[0]["alert_ids"] == ["ALT-LINA-001", "ALT-LINA-002"]
     assert benign == [benign_alert]
     assert invalid == []
 

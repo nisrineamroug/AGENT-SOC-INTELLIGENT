@@ -44,5 +44,6 @@ desktop.ini
 # committed explicitly; do not add a blanket rule for all data or model files.
 data/raw/
 data/processed/
+models/*.pkl
+models/*.joblib
 outputs/
-

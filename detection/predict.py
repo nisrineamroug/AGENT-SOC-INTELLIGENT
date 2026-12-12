@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Mapping
 
@@ -38,11 +39,36 @@ def normalize_alert_record(record: Mapping[str, object]) -> pd.Series:
     return pd.Series(dict(record))
 
 
+SOURCE_FIELD_NAMES = {
+    "source ip", "destination ip", "timestamp", "source port",
+    "destination port", "protocol", "label",
+}
+
+
+@lru_cache(maxsize=4)
+def _load_artifacts(model_path: str, preprocessing_path: str, _model_mtime: float) -> tuple[object, dict]:
+    return joblib.load(model_path), joblib.load(preprocessing_path)
+
+
+def load_artifacts(model_path: Path, preprocessing_path: Path) -> tuple[object, dict]:
+    """Load (and cache) the model and preprocessing metadata; reloads if the file changes."""
+    return _load_artifacts(str(model_path), str(preprocessing_path), model_path.stat().st_mtime)
+
+
+def _json_safe(value: object) -> object:
+    if isinstance(value, float) and (pd.isna(value) or value in (float("inf"), float("-inf"))):
+        return None
+    if hasattr(value, "item"):
+        return _json_safe(value.item())
+    return value
+
+
 def generate_alert(
     record: Mapping[str, object],
     attack_type: str,
     confidence: float,
     alert_id: str,
+    model_output: Mapping[str, object] | None = None,
 ) -> dict[str, object] | None:
     """Generate one schema-compatible alert or reject missing IP provenance."""
     source_ip = get_source_field(record, ("Source IP", "source_ip"))
@@ -58,7 +84,7 @@ def generate_alert(
 
     canonical_attack = str(attack_type)
     is_malicious = canonical_attack.lower() not in {"benign", "normal"}
-    return {
+    alert: dict[str, object] = {
         "alert_id": alert_id,
         "timestamp": timestamp,
         "source_ip": str(source_ip),
@@ -67,12 +93,14 @@ def generate_alert(
         "prediction": "Malicious" if is_malicious else "Benign",
         "confidence": float(max(0.0, min(1.0, confidence))),
         "source_fields": {
-            key: value
+            key: _json_safe(value)
             for key, value in record.items()
-            if str(key).strip().lower()
-            in {"source ip", "destination ip", "timestamp", "source port", "destination port", "protocol"}
+            if str(key).strip().lower() in SOURCE_FIELD_NAMES
         },
     }
+    if model_output:
+        alert["model_output"] = dict(model_output)
+    return alert
 
 
 def predict_alerts(
@@ -93,8 +121,7 @@ def predict_alerts(
             "Run python -m detection.preprocessing first."
         )
 
-    model = joblib.load(model_path)
-    preprocessing = joblib.load(preprocessing_path)
+    model, preprocessing = load_artifacts(model_path, preprocessing_path)
     feature_columns = preprocessing["feature_columns"]
     missing_columns = [column for column in feature_columns if column not in records.columns]
     if missing_columns:
@@ -106,12 +133,18 @@ def predict_alerts(
     predictions = model.predict(model_input)
 
     confidences: list[float]
+    top_classes: list[dict[str, float]] = [{} for _ in range(len(predictions))]
     if hasattr(model, "predict_proba"):
         probabilities = model.predict_proba(model_input)
         confidences = [
             float(max(probability))
             for probability in probabilities
         ]
+        classes = [str(label) for label in getattr(model, "classes_", [])]
+        if len(classes) == len(probabilities[0]):
+            for row, probability in enumerate(probabilities):
+                ranked = sorted(zip(classes, probability), key=lambda item: -item[1])[:3]
+                top_classes[row] = {label: round(float(value), 4) for label, value in ranked}
     else:
         confidences = [1.0] * len(predictions)
 
@@ -126,6 +159,7 @@ def predict_alerts(
             attack_type,
             confidences[offset],
             alert_id,
+            {"top_classes": top_classes[offset]} if top_classes[offset] else None,
         )
         if alert is None:
             rejected.append(

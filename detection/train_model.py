@@ -10,13 +10,10 @@ from pathlib import Path
 from typing import Any
 
 import joblib
-import numpy as np
 import pandas as pd
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import make_scorer, f1_score
-from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -73,102 +70,24 @@ def chronological_split(
     labels: pd.Series,
     timestamps: pd.Series | None,
     test_fraction: float = 0.20,
+    strategy: str = "class_day",
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, str]:
-    """Prefer a chronological split so later capture traffic stays out of training."""
+    """Split so that every test flow happens after the training flows it is compared to.
+
+    ``class_day`` (default): inside each capture day and each class, the earliest
+    flows go to training and the latest ``test_fraction`` go to test. Every class is
+    learned before it is tested, and no future flow of a campaign leaks into training.
+
+    ``capture_day``: hold out whole later capture days. In CIC-IDS2017 each attack
+    family was recorded on a single day, so this measures generalisation to attack
+    families never seen in training; it is reported as a stress test, not used to
+    pick the deployed model.
+    """
     if not 0.0 < test_fraction < 1.0:
         raise ValueError("test_fraction must be between 0 and 1.")
+    if strategy not in {"class_day", "capture_day"}:
+        raise ValueError("strategy must be 'class_day' or 'capture_day'.")
 
-    if timestamps is not None and timestamps.notna().sum() >= 2:
-        valid = timestamps.notna()
-        features_valid = features.loc[valid].copy()
-        labels_valid = labels.loc[valid].copy()
-        timestamps_valid = timestamps.loc[valid].copy()
-        order = timestamps_valid.sort_values(kind="stable").index
-        features_valid = features_valid.loc[order]
-        labels_valid = labels_valid.loc[order]
-
-        unique_dates = timestamps_valid.loc[order].dt.date.unique()
-        if len(unique_dates) >= 2:
-            split_date_index = max(1, int(len(unique_dates) * (1.0 - test_fraction)))
-            split_date = unique_dates[split_date_index]
-            train_mask = timestamps_valid.loc[order].dt.date < split_date
-            test_mask = ~train_mask
-            split_description = (
-                f"Chronological capture-date split before/at/after "
-                f"{split_date.isoformat()}"
-            )
-        else:
-            split_index = int(len(features_valid) * (1.0 - test_fraction))
-            split_index = max(1, min(split_index, len(features_valid) - 1))
-            train_mask = pd.Series(False, index=features_valid.index)
-            train_mask.iloc[:split_index] = True
-            test_mask = ~train_mask
-            split_description = "Chronological row split"
-
-        x_train = features_valid.loc[train_mask]
-        x_test = features_valid.loc[test_mask]
-        y_train = labels_valid.loc[train_mask]
-        y_test = labels_valid.loc[test_mask]
-        for absent_class in set(y_test.unique()) - set(y_train.unique()):
-            candidate_index = y_test.index[y_test.eq(absent_class)][0]
-            train_mask.loc[candidate_index] = True
-            test_mask.loc[candidate_index] = False
-        x_train = features_valid.loc[train_mask]
-        x_test = features_valid.loc[test_mask]
-        y_train = labels_valid.loc[train_mask]
-        y_test = labels_valid.loc[test_mask]
-        if (
-            y_train.nunique() >= 2
-            and set(y_test.unique()).issubset(set(y_train.unique()))
-        ):
-            return x_train, x_test, y_train, y_test, split_description
-
-    if timestamps is not None and timestamps.notna().sum() >= 2:
-        valid = timestamps.notna()
-        features_valid = features.loc[valid].copy()
-        labels_valid = labels.loc[valid].copy()
-        timestamps_valid = timestamps.loc[valid].copy()
-
-        train_index: set[object] = set()
-        test_index: set[object] = set()
-        for capture_day in timestamps_valid.dt.date.unique():
-            day_rows = timestamps_valid.loc[
-                timestamps_valid.dt.date.eq(capture_day)
-            ].sort_values(kind="stable")
-            split_index = int(len(day_rows) * (1.0 - test_fraction))
-            split_index = max(1, min(split_index, len(day_rows) - 1))
-            ordered_index = day_rows.index
-            train_index.update(ordered_index[:split_index].tolist())
-            test_index.update(ordered_index[split_index:].tolist())
-
-        train_mask = pd.Series(features_valid.index.isin(train_index), index=features_valid.index)
-        test_mask = pd.Series(features_valid.index.isin(test_index), index=features_valid.index)
-        x_train = features_valid.loc[train_mask]
-        x_test = features_valid.loc[test_mask]
-        y_train = labels_valid.loc[train_mask]
-        y_test = labels_valid.loc[test_mask]
-        for absent_class in set(y_test.unique()) - set(y_train.unique()):
-            candidate_index = y_test.index[y_test.eq(absent_class)][0]
-            train_mask.loc[candidate_index] = True
-            test_mask.loc[candidate_index] = False
-        x_train = features_valid.loc[train_mask]
-        x_test = features_valid.loc[test_mask]
-        y_train = labels_valid.loc[train_mask]
-        y_test = labels_valid.loc[test_mask]
-        if (
-            y_train.nunique() >= 2
-            and y_test.nunique() >= 2
-            and set(y_test.unique()).issubset(set(y_train.unique()))
-        ):
-            return (
-                x_train,
-                x_test,
-                y_train,
-                y_test,
-                "Per-capture-day chronological split",
-            )
-
-    # Synthetic or timestamp-deficient inputs use a deterministic stratified split.
     if timestamps is None or timestamps.notna().sum() < 2:
         from sklearn.model_selection import train_test_split
 
@@ -177,22 +96,46 @@ def chronological_split(
             labels,
             test_size=test_fraction,
             random_state=42,
-            stratify=labels if labels.nunique() >= 2 else None,
+            stratify=labels if labels.nunique() >= 2 and labels.value_counts().min() >= 2 else None,
         )
         return x_train, x_test, y_train, y_test, "Stratified fallback; timestamps unavailable"
 
-    # The per-capture-day fallback above should cover real timestamped data.
-    from sklearn.model_selection import train_test_split
+    valid = timestamps.notna()
+    stamps = timestamps.loc[valid]
+    valid_labels = labels.loc[valid]
+    train_index: list[object] = []
+    test_index: list[object] = []
 
-    x_train, x_test, y_train, y_test = train_test_split(
-        features,
-        labels,
-        test_size=test_fraction,
-        random_state=42,
-        stratify=labels,
-    )
-    split_description = "Stratified fallback; no leak-free chronological split was possible"
-    return x_train, x_test, y_train, y_test, split_description
+    if strategy == "capture_day":
+        days = sorted(stamps.dt.date.unique())
+        if len(days) >= 2:
+            split_at = max(1, min(len(days) - 1, int(round(len(days) * (1.0 - test_fraction)))))
+            test_days = set(days[split_at:])
+            in_test = stamps.dt.date.isin(test_days)
+            train_index = stamps.index[~in_test].tolist()
+            test_index = stamps.index[in_test].tolist()
+            description = f"Chronological capture-day holdout (test days from {days[split_at].isoformat()})"
+        else:
+            strategy = "class_day"
+
+    if strategy == "class_day":
+        groups = pd.DataFrame({"day": stamps.dt.date, "label": valid_labels, "time": stamps})
+        for _, group in groups.groupby(["day", "label"], sort=False):
+            ordered = group.sort_values("time", kind="stable").index
+            if len(ordered) == 1:
+                train_index.extend(ordered.tolist())
+                continue
+            cut = int(len(ordered) * (1.0 - test_fraction))
+            cut = max(1, min(cut, len(ordered) - 1))
+            train_index.extend(ordered[:cut].tolist())
+            test_index.extend(ordered[cut:].tolist())
+        description = "Chronological per-class split within each capture day (earliest flows train, latest test)"
+
+    x_train = features.loc[train_index]
+    x_test = features.loc[test_index]
+    y_train = labels.loc[train_index]
+    y_test = labels.loc[test_index]
+    return x_train, x_test, y_train, y_test, description
 
 
 def build_models(random_state: int = 42) -> dict[str, Any]:
@@ -271,61 +214,83 @@ def train_and_evaluate(
     timestamps: pd.Series | None = None,
     test_fraction: float = 0.20,
     random_state: int = 42,
+    split_strategy: str = "class_day",
 ) -> dict[str, object]:
-    """Train candidates, select the best weighted-F1 model, and return a report."""
+    """Select on validation data, then evaluate the refitted model on held-out data."""
     if features.empty:
         raise ValueError("No training rows were supplied.")
     if labels.nunique() < 2:
         raise ValueError("At least two classes are required for training.")
+    if not 0.0 < test_fraction <= 0.5:
+        raise ValueError("test_fraction must be greater than 0 and at most 0.5.")
 
-    x_train, x_test, y_train, y_test, split_method = chronological_split(
+    x_development, x_test, y_development, y_test, split_method = chronological_split(
         features,
         labels,
         timestamps,
         test_fraction=test_fraction,
+        strategy=split_strategy,
+    )
+    validation_fraction = test_fraction / (1.0 - test_fraction)
+    development_timestamps = (
+        timestamps.loc[x_development.index]
+        if timestamps is not None
+        else None
+    )
+    x_train, x_validation, y_train, y_validation, validation_split_method = (
+        chronological_split(
+            x_development,
+            y_development,
+            development_timestamps,
+            test_fraction=validation_fraction,
+            strategy=split_strategy,
+        )
     )
     canonical_labels = sorted(y_train.unique().tolist())
 
-    unknown_test_labels = sorted(set(y_test.unique()) - set(canonical_labels))
-    if unknown_test_labels:
+    unknown_validation_labels = sorted(
+        set(y_validation.unique()) - set(canonical_labels)
+    )
+    if unknown_validation_labels and split_strategy != "capture_day":
         raise ValueError(
-            "The test split contains classes absent from training: "
+            "The validation split contains classes absent from training: "
+            f"{unknown_validation_labels}"
+        )
+    unknown_test_labels = sorted(set(y_test.unique()) - set(canonical_labels))
+    if unknown_test_labels and split_strategy != "capture_day":
+        raise ValueError(
+            "The final test split contains classes absent from training: "
             f"{unknown_test_labels}"
         )
 
     all_models = build_models(random_state=random_state)
-    results: dict[str, dict[str, object]] = {}
-    fitted_models: dict[str, Any] = {}
+    validation_results: dict[str, dict[str, object]] = {}
 
     for name, model in all_models.items():
-        if name == "xgboost":
-            # XGBoost 3.2 accepts string labels for the pipeline used here.
-            pass
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 model.fit(x_train, y_train)
-            predictions = model.predict(x_test)
+                predictions = model.predict(x_validation)
         except (ValueError, TypeError) as error:
-            results[name] = {
+            validation_results[name] = {
                 "error": f"{type(error).__name__}: {error}",
                 "fit_failed": True,
             }
-            LOGGER.error("Could not train %s: %s", name, error)
+            LOGGER.error("Could not validate %s: %s", name, error)
             continue
 
-        report = evaluate_predictions(y_test, predictions, canonical_labels)
+        report = evaluate_predictions(y_validation, predictions, canonical_labels)
         report["fit_failed"] = False
-        results[name] = report
-        fitted_models[name] = model
+        validation_results[name] = report
 
     successful = {
         name: result
-        for name, result in results.items()
+        for name, result in validation_results.items()
         if not result.get("fit_failed")
     }
     if not successful:
-        raise RuntimeError("Every model candidate failed to train.")
+        raise RuntimeError("Every model candidate failed validation.")
 
     best_name = max(
         successful,
@@ -334,21 +299,32 @@ def train_and_evaluate(
             float(successful[name]["macro_recall"]),
         ),
     )
-    best_model = fitted_models[best_name]
+    best_model = build_models(random_state=random_state)[best_name]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        best_model.fit(x_development, y_development)
+    test_predictions = best_model.predict(x_test)
+    test_report = evaluate_predictions(y_test, test_predictions, canonical_labels)
+    test_report["fit_failed"] = False
 
     return {
         "split_method": split_method,
-        "train_rows": int(len(x_train)),
+        "validation_split_method": validation_split_method,
+        "train_rows": int(len(x_development)),
+        "validation_rows": int(len(x_validation)),
         "test_rows": int(len(x_test)),
         "labels": canonical_labels,
         "missing_classes_from_test": [
-            label for label in canonical_labels if label not in set(y_test)
+            label
+            for label in sorted(y_development.unique().tolist())
+            if label not in set(y_test)
         ],
-        "model_results": results,
+        "validation_results": validation_results,
+        "model_results": {best_name: test_report},
         "best_model": best_name,
         "best_model_object": best_model,
         "test_labels": y_test.tolist(),
-        "test_predictions": best_model.predict(x_test).tolist(),
+        "test_predictions": list(test_predictions),
     }
 
 
@@ -428,6 +404,15 @@ def build_argument_parser() -> argparse.ArgumentParser:
         default=42,
     )
     parser.add_argument(
+        "--split-strategy",
+        choices=("class_day", "capture_day"),
+        default="class_day",
+        help=(
+            "class_day: earliest 80%% of each class per capture day trains, latest 20%% tests. "
+            "capture_day: hold out whole later days (unseen attack families stress test)."
+        ),
+    )
+    parser.add_argument(
         "--model",
         type=Path,
         default=Path("models") / "best_model.pkl",
@@ -435,7 +420,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--report",
         type=Path,
-        default=Path("outputs") / "training" / "evaluation.json",
+        default=Path("models") / "evaluation.json",
     )
     parser.add_argument(
         "--confusion",
@@ -464,6 +449,7 @@ def main() -> None:
         timestamps,
         test_fraction=args.test_fraction,
         random_state=args.random_state,
+        split_strategy=args.split_strategy,
     )
     save_training_outputs(
         report,

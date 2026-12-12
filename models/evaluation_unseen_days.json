@@ -1,0 +1,258 @@
+{
+  "split_method": "Chronological capture-day holdout (test days from 2017-07-07)",
+  "validation_split_method": "Chronological capture-day holdout (test days from 2017-07-06)",
+  "train_rows": 75319,
+  "validation_rows": 10385,
+  "test_rows": 62698,
+  "labels": [
+    "Benign",
+    "Brute Force",
+    "DoS/DDoS"
+  ],
+  "missing_classes_from_test": [
+    "Brute Force",
+    "Infiltration",
+    "Web Attack"
+  ],
+  "validation_results": {
+    "baseline_most_frequent": {
+      "accuracy": 0.0,
+      "macro_precision": 0.0,
+      "macro_recall": 0.0,
+      "macro_f1": 0.0,
+      "weighted_f1": 0.0,
+      "per_class": {
+        "Benign": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8169,
+          "false_positives": 0,
+          "false_negatives": 8169,
+          "false_positive_rate": 0.0
+        },
+        "Brute Force": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "false_positive_rate": 0.0
+        },
+        "DoS/DDoS": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "false_positives": 8169,
+          "false_negatives": 0,
+          "false_positive_rate": 1.0
+        }
+      },
+      "labels": [
+        "Benign",
+        "Brute Force",
+        "DoS/DDoS"
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          8169
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "fit_failed": false
+    },
+    "random_forest": {
+      "accuracy": 0.7844968704862783,
+      "macro_precision": 0.2633246064837261,
+      "macro_recall": 0.3324356306361448,
+      "macro_f1": 0.29387151462684413,
+      "weighted_f1": 0.8816145438805324,
+      "per_class": {
+        "Benign": {
+          "precision": 0.7899738194511782,
+          "recall": 0.9973068919084344,
+          "f1": 0.8816145438805324,
+          "support": 8169,
+          "false_positives": 0,
+          "false_negatives": 22,
+          "false_positive_rate": 0.0
+        },
+        "Brute Force": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "false_positives": 1,
+          "false_negatives": 0,
+          "false_positive_rate": 1.0
+        },
+        "DoS/DDoS": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "false_positives": 21,
+          "false_negatives": 0,
+          "false_positive_rate": 1.0
+        }
+      },
+      "labels": [
+        "Benign",
+        "Brute Force",
+        "DoS/DDoS"
+      ],
+      "confusion_matrix": [
+        [
+          8147,
+          1,
+          21
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "fit_failed": false
+    },
+    "xgboost": {
+      "accuracy": 0.7853635050553683,
+      "macro_precision": 0.28659779323915946,
+      "macro_recall": 0.332802872648631,
+      "macro_f1": 0.30797696592089113,
+      "weighted_f1": 0.9239308977626735,
+      "per_class": {
+        "Benign": {
+          "precision": 0.8597933797174784,
+          "recall": 0.998408617945893,
+          "f1": 0.9239308977626735,
+          "support": 8169,
+          "false_positives": 0,
+          "false_negatives": 13,
+          "false_positive_rate": 0.0
+        },
+        "Brute Force": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "false_positives": 2,
+          "false_negatives": 0,
+          "false_positive_rate": 1.0
+        },
+        "DoS/DDoS": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "false_positives": 11,
+          "false_negatives": 0,
+          "false_positive_rate": 1.0
+        }
+      },
+      "labels": [
+        "Benign",
+        "Brute Force",
+        "DoS/DDoS"
+      ],
+      "confusion_matrix": [
+        [
+          8156,
+          2,
+          11
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "fit_failed": false
+    }
+  },
+  "model_results": {
+    "xgboost": {
+      "accuracy": 0.15797952087785894,
+      "macro_precision": 0.3666690670937604,
+      "macro_recall": 0.39950449040090713,
+      "macro_f1": 0.1819349648166828,
+      "weighted_f1": 0.29050792119092084,
+      "per_class": {
+        "Benign": {
+          "precision": 0.12040050062578223,
+          "recall": 0.999445906635268,
+          "f1": 0.21491123555343739,
+          "support": 7219,
+          "false_positives": 10823,
+          "false_negatives": 4,
+          "false_positive_rate": 0.6000110877037366
+        },
+        "Brute Force": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "false_positive_rate": 0.0
+        },
+        "DoS/DDoS": {
+          "precision": 0.9796067006554989,
+          "recall": 0.19906756456745356,
+          "f1": 0.3308936588966111,
+          "support": 13513,
+          "false_positives": 4,
+          "false_negatives": 10823,
+          "false_positive_rate": 0.0014847809948032665
+        }
+      },
+      "labels": [
+        "Benign",
+        "Brute Force",
+        "DoS/DDoS"
+      ],
+      "confusion_matrix": [
+        [
+          7215,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          10823,
+          0,
+          2690
+        ]
+      ],
+      "fit_failed": false
+    }
+  },
+  "best_model": "xgboost"
+}

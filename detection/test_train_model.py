@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from detection.model_evaluation import (
     document_class_reliability,
@@ -54,6 +55,30 @@ def test_chronological_split_prefers_timestamps() -> None:
     assert len(x_test) > 0
 
 
+def test_class_day_split_keeps_every_class_and_tests_only_later_flows() -> None:
+    times = pd.to_datetime(
+        [f"2017-07-05T{hour:02d}:00Z" for hour in range(8, 18)]
+        + [f"2017-07-07T{hour:02d}:00Z" for hour in range(8, 18)],
+        utc=True,
+    )
+    labels = pd.Series(["Benign", "Web Attack"] * 5 + ["Benign", "Port Scan"] * 5)
+    features = pd.DataFrame({"x": range(20)})
+    x_train, x_test, y_train, y_test, _ = chronological_split(
+        features, labels, pd.Series(times), test_fraction=0.2
+    )
+    assert set(y_test) <= set(y_train)
+    assert {"Web Attack", "Port Scan"} <= set(y_test)
+    stamps = pd.Series(times)
+    for label in set(y_test):
+        train_rows = y_train.index[y_train.eq(label)]
+        test_rows = y_test.index[y_test.eq(label)]
+        for day in stamps.loc[test_rows].dt.date.unique():
+            same_day_train = [i for i in train_rows if stamps[i].date() == day]
+            same_day_test = [i for i in test_rows if stamps[i].date() == day]
+            if same_day_train:
+                assert stamps[same_day_train].max() <= stamps[same_day_test].min()
+
+
 def test_train_and_evaluate_runs_without_hardcoded_predictions() -> None:
     features = pd.DataFrame(
         {
@@ -85,6 +110,64 @@ def test_train_and_evaluate_runs_without_hardcoded_predictions() -> None:
         "xgboost",
     }
     assert report["model_results"][report["best_model"]]["accuracy"] >= 0.0
+    assert report["validation_rows"] > 0
+    assert report["test_rows"] > 0
+    assert report["validation_results"]
+
+
+def test_model_selection_uses_validation_not_final_test(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class SplitAwareModel:
+        def __init__(self, correct_days: set[int]) -> None:
+            self.correct_days = correct_days
+
+        def fit(self, _features: pd.DataFrame, _labels: pd.Series) -> "SplitAwareModel":
+            return self
+
+        def predict(self, features: pd.DataFrame) -> list[str]:
+            predictions = []
+            for value in features["row_id"]:
+                row_id = int(value)
+                expected = "Benign" if row_id % 2 == 0 else "Port Scan"
+                day = row_id // 2
+                if day in self.correct_days:
+                    predictions.append(expected)
+                else:
+                    predictions.append(
+                        "Port Scan" if expected == "Benign" else "Benign"
+                    )
+            return predictions
+
+    monkeypatch.setattr(
+        "detection.train_model.build_models",
+        lambda **_: {
+            "validation_winner": SplitAwareModel({3}),
+            "test_winner": SplitAwareModel({4}),
+        },
+    )
+    features = pd.DataFrame({"row_id": list(range(10))})
+    labels = pd.Series(
+        ["Benign" if row_id % 2 == 0 else "Port Scan" for row_id in range(10)]
+    )
+    timestamps = pd.Series(
+        pd.to_datetime(
+            [
+                f"2017-07-{3 + row_id // 2:02d}T08:00Z"
+                for row_id in range(10)
+            ],
+            utc=True,
+        )
+    )
+
+    report = train_and_evaluate(
+        features, labels, timestamps, test_fraction=0.20, split_strategy="capture_day"
+    )
+
+    assert report["best_model"] == "validation_winner"
+    assert report["validation_results"]["validation_winner"]["weighted_f1"] == 1.0
+    assert report["validation_results"]["test_winner"]["weighted_f1"] == 0.0
+    assert report["model_results"]["validation_winner"]["accuracy"] == 0.0
 
 
 def test_document_class_reliability_flags_low_support() -> None:

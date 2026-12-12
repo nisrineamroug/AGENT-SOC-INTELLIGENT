@@ -46,4 +46,10 @@ data/raw/
 data/processed/
 models/*.pkl
 models/*.joblib
+# The deployed model and its pipeline are small and required to run the app.
+!models/best_model.pkl
+!models/preprocessing_pipeline.pkl
 outputs/
+
+# Raw CIC-IDS2017 archives are too large for GitHub; download them locally.
+data/*.zip

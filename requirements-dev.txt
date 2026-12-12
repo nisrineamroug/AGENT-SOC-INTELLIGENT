@@ -1,0 +1,5 @@
+# Development: tests, coverage and exploratory charts.
+-r requirements.txt
+pytest==8.4.2
+pytest-cov==7.1.0
+plotly==6.9.0

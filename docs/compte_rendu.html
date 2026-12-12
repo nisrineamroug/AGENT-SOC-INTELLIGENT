@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Agent SOC Intelligent — Compte rendu de projet</title>
+<style>
+  @page { size: A4; margin: 20mm 21mm 20mm 21mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.32; color: #000; margin: 0; }
+  h2 { font-size: 15pt; font-weight: bold; margin: 24pt 0 10pt; break-after: avoid; }
+  h2 .num { margin-right: 0.35em; }
+  h3 { font-size: 12pt; font-weight: bold; margin: 13pt 0 5pt; break-after: avoid; }
+  p { margin: 0 0 8pt; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 8pt; padding-left: 22pt; }
+  li { margin-bottom: 3pt; text-align: justify; }
+  section.chapter.newpage { break-before: page; }
+  section.chapter.newpage > h2:first-child { margin-top: 0; }
+  .avoid { break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 10pt; line-height: 1.3;
+          border-top: 1.2pt solid #000; border-bottom: 1.2pt solid #000; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  th { text-align: left; font-weight: bold; padding: 4pt 6pt; border-bottom: 0.8pt solid #000; }
+  td { padding: 3pt 6pt; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  caption { caption-side: top; text-align: center; font-size: 10pt; padding-bottom: 5pt; }
+  figure { margin: 12pt 0 16pt; break-inside: avoid; }
+  figcaption { font-size: 10pt; margin-top: 6pt; text-align: justify; line-height: 1.3; }
+  .shot { border: 0.6pt solid #000; overflow: hidden; }
+  .shot img { display: block; width: 100%; }
+  .crop img { object-fit: cover; object-position: top; height: 100%; }
+  .two { display: block; }
+  .two svg { display: block; width: 115mm; margin: 0 auto; }
+  .mono, code { font-family: "Courier New", Courier, monospace; font-size: 9.5pt; }
+  pre { font-family: "Courier New", Courier, monospace; font-size: 9pt; line-height: 1.3; margin: 6pt 0 12pt 14pt; white-space: pre-wrap; break-inside: avoid; }
+  .heat { width: auto; margin: 0 auto; border: none; font-size: 10.5pt; }
+  .heat td { text-align: center; padding: 3pt 7pt; border: 0.5pt solid #999; }
+  .heat td.d { font-weight: bold; }
+  .heat th { border: none; font-weight: normal; text-align: center; padding: 2pt 4pt; }
+  .heat th.r { text-align: right; }
+  svg text { font-family: "Times New Roman", Times, serif; }
+  .refs li { margin-bottom: 5pt; }
+  .small { font-size: 10.5pt; }
+  .keywords { margin-top: 14pt; }
+
+  /* page de garde */
+  .cover { height: 247mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .cover p { text-align: center; }
+  .cover .inst { font-size: 13pt; line-height: 1.6; margin-top: 6mm; }
+  .cover .rule { width: 100%; border-top: 0.8pt solid #000; margin: 0; }
+  .cover .middle { margin-top: 48mm; width: 100%; }
+  .cover .type { font-size: 14pt; letter-spacing: 0.04em; margin: 7mm 0 5mm; }
+  .cover .title { font-size: 26pt; font-weight: bold; margin: 0 0 5mm; }
+  .cover .subtitle { font-size: 14pt; font-style: italic; margin: 0 0 7mm; padding: 0 10mm; line-height: 1.4; }
+  .cover .people { margin-top: 32mm; width: 100%; display: flex; justify-content: space-between; text-align: left; font-size: 12.5pt; line-height: 1.6; }
+  .cover .people .right { text-align: right; }
+  .cover .date { margin-top: auto; font-size: 13pt; }
+
+  /* sommaire */
+  .toc { list-style: none; padding: 0; margin: 6pt 0 0; }
+  .toc li { display: flex; align-items: baseline; margin: 0; padding: 4pt 0; }
+  .toc li .t { white-space: nowrap; }
+  .toc li .dots { flex: 1; border-bottom: 1px dotted #000; margin: 0 6px; transform: translateY(-4px); }
+  .toc li .pg { min-width: 18px; text-align: right; }
+  body.cover-only > *:not(.cover) { display: none !important; }
+  #annex td, #annex th { padding: 2.5pt 6pt; }
+  #annex .mono, #annex td.mono { font-size: 8.8pt; }
+  p.left { text-align: left; }
+</style>
+</head>
+<body>
+
+<!-- =============================== PAGE DE GARDE =============================== -->
+<div class="cover">
+  <div class="inst">Classe 5IAD, groupe 1<br>Module : Développement et déploiement d'applications intelligentes</div>
+  <div class="middle">
+    <div class="rule"></div>
+    <div class="type">COMPTE RENDU DE PROJET</div>
+    <p class="title">Agent SOC Intelligent</p>
+    <p class="subtitle">Détection d'intrusions réseau, corrélation d'incidents et analyste IA sous contrôle humain</p>
+    <div class="rule"></div>
+  </div>
+  <div class="people">
+    <div><b>Réalisé par :</b><br>Nisrine Amroug<br>Khadija Jouichat<br>Lina Moussaoui</div>
+    <div class="right"><b>Encadré par :</b><br>A. Larhlimi</div>
+  </div>
+  <div class="date">Décembre 2026</div>
+</div>
+
+<!-- =============================== RÉSUMÉ + SOMMAIRE =============================== -->
+<section class="chapter newpage" id="resume">
+  <h2>Résumé</h2>
+  <p>Ce projet réalise une application d'aide à l'analyste d'un centre opérationnel de sécurité (SOC). Elle reçoit des
+  flux réseau au format CICFlowMeter, les classe en sept catégories (trafic bénin et six familles d'attaques) avec un
+  modèle XGBoost entraîné sur le jeu public CIC-IDS2017, regroupe les alertes malveillantes en incidents, attribue à
+  chacun une sévérité et une priorité de 0 à 100 par des règles explicables, puis fait rédiger par un grand modèle de
+  langage (Groq, <span class="mono">gpt-oss-120b</span>) une explication fondée uniquement sur les preuves stockées.
+  Les actions proposées par l'IA ne sont jamais exécutées : un analyste les approuve ou les rejette, et chaque étape
+  est inscrite dans un journal d'audit. L'ensemble (API FastAPI, base SQLite, console web et rapports PDF) tient dans
+  un conteneur Docker lancé par une seule commande.</p>
+  <p>Sur du trafic tenu à l'écart de l'entraînement, le modèle détecte <b>96,7 %</b> des attaques avec <b>0,04 %</b> de
+  fausses alertes ; son F1 macro sur un découpage chronologique est de <b>0,966</b>, contre 0,142 pour la première version
+  mesurée. L'analyste IA a répondu pour <b>19 incidents sur 19</b> lors de la série finale (médiane 2,8 s), sans aucune
+  adresse IP inventée ni tentative de modifier la sévérité. La principale limite est assumée et mesurée : face à des
+  familles d'attaques absentes de l'entraînement, l'exactitude chute à 15,8 %.</p>
+  <p class="left">Le code source, le modèle entraîné et ce document sont disponibles dans le dépôt github.com/nisrineamroug/AGENT-SOC-INTELLIGENT.</p>
+  <p class="keywords"><b>Mots-clés :</b> détection d'intrusions, CIC-IDS2017, XGBoost, centre opérationnel de sécurité, corrélation d'incidents, grand modèle de langage, garde-fous, Docker.</p>
+
+  </section>
+
+<section class="chapter newpage" id="sommaire">
+  <h2>Sommaire</h2>
+  <ul class="toc">
+    <li class="main"><span class="t">1. Introduction et objectifs</span><span class="dots"></span><span class="pg" data-for="ch1">00</span></li>
+    <li class="main"><span class="t">2. Périmètre et écarts avec la fiche de cadrage</span><span class="dots"></span><span class="pg" data-for="ch2">00</span></li>
+    <li class="main"><span class="t">3. Architecture de l'application</span><span class="dots"></span><span class="pg" data-for="ch3">00</span></li>
+    <li class="main"><span class="t">4. Données : CIC-IDS2017</span><span class="dots"></span><span class="pg" data-for="ch4">00</span></li>
+    <li class="main"><span class="t">5. Modèle de détection</span><span class="dots"></span><span class="pg" data-for="ch5">00</span></li>
+    <li class="main"><span class="t">6. Moteur d'incidents : corrélation, sévérité, priorité</span><span class="dots"></span><span class="pg" data-for="ch6">00</span></li>
+    <li class="main"><span class="t">7. Analyste IA et garde-fous</span><span class="dots"></span><span class="pg" data-for="ch7">00</span></li>
+    <li class="main"><span class="t">8. L'application en fonctionnement</span><span class="dots"></span><span class="pg" data-for="ch8">00</span></li>
+    <li class="main"><span class="t">9. Déploiement et qualité logicielle</span><span class="dots"></span><span class="pg" data-for="ch9">00</span></li>
+    <li class="main"><span class="t">10. Résultats mesurés</span><span class="dots"></span><span class="pg" data-for="ch10">00</span></li>
+    <li class="main"><span class="t">11. Limites et pistes d'amélioration</span><span class="dots"></span><span class="pg" data-for="ch11">00</span></li>
+    <li class="main"><span class="t">12. Conclusion</span><span class="dots"></span><span class="pg" data-for="ch12">00</span></li>
+    <li class="main"><span class="t">Références</span><span class="dots"></span><span class="pg" data-for="refs">00</span></li>
+  </ul>
+</section>
+
+<!-- =============================== 1. INTRODUCTION =============================== -->
+<section class="chapter newpage" id="ch1">
+  <h2 data-toc="ch1"><span class="num">1.</span>Introduction et objectifs</h2>
+
+  <h3>1.1 Contexte</h3>
+  <p>Un centre opérationnel de sécurité surveille en continu le trafic d'un réseau d'entreprise. Les sondes de détection y
+  produisent un très grand nombre d'alertes élémentaires : une seule attaque par déni de service peut engendrer des
+  centaines de flux suspects en deux minutes, et le trafic légitime en produit des millions. L'analyste doit, pour chaque
+  événement, décider s'il est malveillant, estimer sa gravité, comprendre ce qui s'est passé et choisir une réponse.
+  Les alertes isolées sont trop nombreuses pour être examinées une à une ; la fatigue d'alerte conduit soit à
+  manquer de vraies attaques, soit à réagir à de fausses.</p>
+  <p>L'apprentissage automatique peut classer les flux ; les grands modèles de langage peuvent rédiger des synthèses
+  lisibles. Mais un outil de sécurité qui invente des faits, change arbitrairement la gravité d'un incident ou bloque une
+  adresse de lui-même est dangereux. Le défi du projet est donc double : <b>être utile</b> (trier, regrouper, expliquer)
+  et <b>rester contrôlable</b> (preuves vérifiables, décisions humaines, traçabilité).</p>
+
+  <h3>1.2 Problème traité</h3>
+  <div>
+    <p><i>Comment aider un analyste SOC à passer de milliers d'alertes réseau isolées à une courte liste d'incidents
+    priorisés, expliqués et appuyés sur des preuves, sans qu'aucune action ne soit prise sans son accord ?</i></p>
+  </div>
+
+  <h3>1.3 Utilisateur cible et scénario d'usage</h3>
+  <p>L'utilisateur est un analyste SOC de niveau 1 ou 2. Son scénario principal : il dépose un export de flux réseau (ou
+  laisse l'application rejouer un trafic de test), consulte les incidents classés par priorité, ouvre le plus urgent,
+  lit l'explication et les preuves, décide des actions recommandées, change le statut de l'incident et exporte un rapport
+  PDF pour sa hiérarchie ou l'équipe de réponse. Le scénario dégradé (service d'IA indisponible, quota épuisé, fichier
+  invalide) doit rester utilisable sans blocage.</p>
+
+  <h3>1.4 Objectifs et critères de réussite</h3>
+  <p>Les critères ci-dessous ont été fixés avant la mesure finale. Ils portent sur la détection, car c'est elle qui
+  conditionne la qualité de tout le reste, et sont complétés par des exigences de fonctionnement et de sécurité.</p>
+  <table>
+    <thead><tr><th style="width:34%">Objectif</th><th>Critère mesurable</th><th class="n">Cible</th></tr></thead>
+    <tr><td>Classer correctement toutes les familles</td><td>F1 macro sur un ensemble de test chronologique (toutes classes pesant autant)</td><td class="n">≥ 0,90</td></tr>
+    <tr><td>Ne pas manquer les attaques</td><td>Taux de détection des attaques sur du trafic brut tenu à l'écart</td><td class="n">≥ 95 %</td></tr>
+    <tr><td>Ne pas noyer l'analyste</td><td>Taux de fausses alertes sur le trafic bénin tenu à l'écart</td><td class="n">≤ 2 %</td></tr>
+    <tr><td>Expliquer sans inventer</td><td>Aucune IP absente des preuves, aucune modification de sévérité par l'IA</td><td class="n">0</td></tr>
+    <tr><td>Rester sous contrôle humain</td><td>Toute action recommandée journalisée, jamais exécutée automatiquement</td><td class="n">100 %</td></tr>
+    <tr><td>Être reproductible</td><td>Installation sur une machine vierge en une commande, tests automatiques au vert</td><td class="n">oui</td></tr>
+  </table>
+  <p>Les résultats obtenus pour chacun de ces critères sont présentés au chapitre 10.</p>
+
+  <h3>1.5 Organisation de l'équipe</h3>
+  <div class="avoid"><p>Le travail a été découpé par module, chaque module communiquant avec les autres uniquement par des contrats JSON
+  partagés (chapitre 3). La répartition initiale, telle que consignée dans le journal d'avancement, est la suivante.</p>
+  <table>
+    <thead><tr><th style="width:26%">Membre</th><th>Responsabilité principale</th></tr></thead>
+    <tr><td>Lina Moussaoui</td><td>Données CIC-IDS2017, prétraitement, entraînement et évaluation du modèle de détection</td></tr>
+    <tr><td>Khadija Jouichat</td><td>Moteur d'incidents : validation, corrélation, sévérité, priorité et tests associés</td></tr>
+    <tr><td>Nisrine Amroug</td><td>API backend, console web, intégration et déploiement</td></tr>
+    <tr><td>Équipe</td><td>Contrats JSON, analyste IA, documentation, compte rendu</td></tr>
+  </table></div>
+</section>
+
+<!-- =============================== 2. PÉRIMÈTRE =============================== -->
+<section class="chapter" id="ch2">
+  <h2 data-toc="ch2"><span class="num">2.</span>Périmètre et écarts avec la fiche de cadrage</h2>
+
+  <h3>2.1 Périmètre réalisé</h3>
+  <p>Le produit final couvre la chaîne complète, des flux réseau bruts jusqu'au rapport d'incident : classification de
+  chaque flux en sept classes avec probabilités ; alertes normalisées conformes au contrat
+  <span class="mono">alert_schema.json</span> ; regroupement en incidents avec sévérité (Low à Critical), priorité 0–100 et
+  suivi du statut ; analyste IA (explication, impact, investigation, actions, correspondance MITRE ATT&amp;CK) sous
+  garde-fous avec repli à règles ; validation humaine de chaque action et journal d'audit ; console web de sept pages,
+  exports CSV, rapports PDF et JSON, API REST documentée ; rejeu du trafic de test et tirage de trois cas aléatoires ;
+  conteneur Docker, intégration continue GitHub Actions et 77 tests automatiques.</p>
+
+  <h3>2.2 Hors périmètre</h3>
+  <p>Par choix, l'application ne capture pas elle-même le trafic (elle consomme des exports CICFlowMeter), n'exécute
+  aucune action de réponse (blocage, isolement), ne gère pas de comptes utilisateurs et ne vise pas un fonctionnement
+  multi-site. Ces points sont discutés au chapitre 11.</p>
+
+  <h3>2.3 Écarts avec la fiche de cadrage</h3>
+  <p>Quatre écarts séparent le produit final de la fiche de cadrage. Chacun répond à une contrainte rencontrée pendant
+  le projet ; aucun ne réduit le périmètre fonctionnel promis.</p>
+  <table>
+    <thead><tr><th style="width:22%">Prévu</th><th style="width:24%">Réalisé</th><th>Raison de l'écart</th></tr></thead>
+    <tr><td>Tableau de bord Streamlit de 5 pages</td><td>Console web HTML/JavaScript servie par FastAPI, 7 pages</td>
+        <td>Streamlit aurait imposé un second service et un second port à déployer. Une console servie par l'API elle-même
+        tient dans un seul conteneur, fonctionne hors ligne (aucune ressource externe) et se rapproche des consoles SOC
+        réelles. Les cinq fonctions prévues sont présentes ; « Détection en direct » et « Journal d'audit » s'y ajoutent.</td></tr>
+    <tr><td>API OpenAI pour l'analyste</td><td>API Groq (compatible OpenAI), modèle <span class="mono">openai/gpt-oss-120b</span></td>
+        <td>L'offre gratuite de Groq suffit au projet. Le modèle d'abord retenu (<span class="mono">llama-3.3-70b-versatile</span>)
+        a été retiré par le fournisseur pendant le projet : l'appel renvoyait une erreur 404. Le modèle est désormais une
+        variable d'environnement, et le code reste compatible avec tout fournisseur exposant l'API OpenAI.</td></tr>
+    <tr><td>Découpage « par temps ou par jour de capture »</td><td>Découpage chronologique par classe à l'intérieur de chaque jour</td>
+        <td>Dans CIC-IDS2017 chaque famille d'attaque n'apparaît qu'un seul jour. Tenir des jours entiers à l'écart retire
+        des classes entières de l'entraînement et rend le test non pertinent (section 5.2). Le découpage par jour est
+        conservé comme test de robustesse.</td></tr>
+    <tr><td>—</td><td>Rejeu du trafic de test, tirage de 3 cas aléatoires, validation des actions</td>
+        <td>Ajouts motivés par la grille d'évaluation : preuve de la semaine 2 (trois cas du jeu de test tirés au hasard),
+        actions de l'agent journalisées et soumises à validation.</td></tr>
+  </table>
+</section>
+
+<!-- =============================== 3. ARCHITECTURE =============================== -->
+<section class="chapter" id="ch3">
+  <h2 data-toc="ch3"><span class="num">3.</span>Architecture de l'application</h2>
+
+  <h3>3.1 Vue d'ensemble</h3>
+  <p>L'application est découpée en modules indépendants, un par dossier du dépôt. Ils sont assemblés par un service
+  central (<span class="mono">backend/service.py</span>) et exposés par une API FastAPI qui sert aussi la console web.</p>
+
+  <figure>
+  <svg viewBox="0 0 760 170" width="100%" role="img" aria-label="Architecture">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#000000"/></marker></defs>
+    <rect x="1" y="1" width="758" height="132" rx="0" fill="none" stroke="#808080" stroke-dasharray="5 4"/>
+    <text x="10" y="16" font-size="9" fill="#333333">Conteneur Docker (python:3.11-slim), un seul processus uvicorn, port 8000</text>
+    <g font-size="10.5">
+      <rect x="10" y="44" width="98" height="52" rx="0" fill="#ffffff" stroke="#000000"/>
+      <text x="59" y="65" text-anchor="middle" font-weight="bold">Flux réseau</text><text x="59" y="80" text-anchor="middle" font-size="9">CSV ou rejeu</text>
+      <rect x="130" y="44" width="112" height="52" rx="0" fill="#e6e6e6" stroke="#333333"/>
+      <text x="186" y="65" text-anchor="middle" font-weight="bold">detection/</text><text x="186" y="80" text-anchor="middle" font-size="9">XGBoost → alertes</text>
+      <rect x="264" y="44" width="120" height="52" rx="0" fill="#e6e6e6" stroke="#333333"/>
+      <text x="324" y="62" text-anchor="middle" font-weight="bold">incident_engine/</text><text x="324" y="76" text-anchor="middle" font-size="9">corrélation, sévérité,</text><text x="324" y="88" text-anchor="middle" font-size="9">priorité (règles)</text>
+      <rect x="406" y="44" width="112" height="52" rx="0" fill="#ffffff" stroke="#8c8c8c"/>
+      <text x="462" y="62" text-anchor="middle" font-weight="bold">backend/</text><text x="462" y="76" text-anchor="middle" font-size="9">FastAPI + SQLite</text><text x="462" y="88" text-anchor="middle" font-size="9">audit, revues</text>
+      <rect x="544" y="22" width="130" height="50" rx="0" fill="#ffffff" stroke="#000000"/>
+      <text x="609" y="40" text-anchor="middle" font-weight="bold">ai_analyst/</text><text x="609" y="53" text-anchor="middle" font-size="9">preuves → LLM Groq</text><text x="609" y="65" text-anchor="middle" font-size="9">garde-fous, repli</text>
+      <rect x="544" y="82" width="130" height="40" rx="0" fill="#ffffff" stroke="#000000"/>
+      <text x="609" y="99" text-anchor="middle" font-weight="bold">Rapports PDF</text><text x="609" y="112" text-anchor="middle" font-size="9">report_generator</text>
+      <rect x="694" y="44" width="58" height="52" rx="0" fill="#ffffff" stroke="#000000"/>
+      <text x="723" y="65" text-anchor="middle" font-weight="bold">dashboard/</text><text x="723" y="80" text-anchor="middle" font-size="9">console</text>
+      <g stroke="#000000" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+        <path d="M108 70H128"/><path d="M242 70H262"/><path d="M384 70H404"/>
+        <path d="M518 60L542 48"/><path d="M518 80L542 98"/><path d="M674 70H692"/>
+      </g>
+      <text x="138" y="114" font-size="8.5" fill="#333333">contrat alert_schema.json</text>
+      <text x="268" y="114" font-size="8.5" fill="#333333">contrat incident_schema.json</text>
+      <rect x="406" y="140" width="112" height="26" rx="0" fill="#fff" stroke="#808080"/>
+      <text x="462" y="157" text-anchor="middle" font-size="9">volume outputs/ (SQLite)</text>
+      <path d="M462 96V138" stroke="#808080" stroke-dasharray="3 3"/>
+      <rect x="544" y="140" width="130" height="26" rx="0" fill="#fff" stroke="#808080"/>
+      <text x="609" y="157" text-anchor="middle" font-size="9">API Groq (HTTPS, facultatif)</text>
+      <path d="M609 72V138" stroke="#808080" stroke-dasharray="3 3"/>
+    </g>
+  </svg>
+  <figcaption><b>Figure 1 : Architecture.</b> Les flèches pleines suivent une requête ; les traits pointillés désignent
+  les dépendances externes au code. La sévérité et la priorité sont fixées uniquement par le moteur à règles ; l'analyste
+  IA explique et recommande, un humain décide. Sans clé d'API, l'application fonctionne entièrement hors ligne.</figcaption>
+  </figure>
+
+  <h3>3.2 Rôle de chaque module</h3>
+  <table>
+    <thead><tr><th style="width:20%">Module</th><th>Responsabilité</th><th style="width:26%">Fichiers principaux</th></tr></thead>
+    <tr><td><span class="mono">contracts/</span></td><td>Schémas JSON des alertes et des incidents ; chaque échange entre modules est validé contre eux.</td><td class="mono">alert_schema.json, incident_schema.json</td></tr>
+    <tr><td><span class="mono">detection/</span></td><td>Prétraitement des CSV, entraînement, évaluation, prédiction et génération des alertes.</td><td class="mono">preprocessing.py, train_model.py, predict.py</td></tr>
+    <tr><td><span class="mono">incident_engine/</span></td><td>Validation des alertes, filtrage du bénin, corrélation, sévérité, priorité, incidents évolutifs.</td><td class="mono">correlation.py, severity.py, prioritization.py</td></tr>
+    <tr><td><span class="mono">ai_analyst/</span></td><td>Construction des preuves, appel au LLM, garde-fous, repli à règles, fiches de réponse, rapports PDF.</td><td class="mono">llm_analyst.py, playbooks.py, report_generator.py</td></tr>
+    <tr><td><span class="mono">backend/</span></td><td>Service applicatif, persistance SQLite, routes REST, validation des entrées, audit.</td><td class="mono">service.py, database.py, app.py</td></tr>
+    <tr><td><span class="mono">dashboard/</span></td><td>Console web à page unique, graphiques SVG faits main, sans dépendance externe.</td><td class="mono">static/app.js, charts.js, styles.css</td></tr>
+  </table>
+
+  <h3>3.3 Contrats entre modules</h3>
+  <p>Le choix structurant du projet a été de fixer tôt deux contrats JSON. Une alerte contient au minimum un identifiant,
+  un horodatage ISO 8601, les IP source et destination, le type d'attaque, la prédiction (Benign/Malicious) et la
+  confiance ; elle peut porter les champs d'origine du flux et les probabilités du modèle. Un incident contient son
+  identifiant, la liste des alertes, le type, la sévérité, la priorité, le statut et une explication. Grâce à ces
+  contrats, chaque membre a pu développer et tester son module seul ; l'intégration finale n'a demandé aucune
+  modification des interfaces.</p>
+
+  <h3>3.4 Parcours d'une requête</h3>
+  <p>L'analyste importe un CSV (<span class="mono">POST /flows/predict</span>, qui refuse un fichier non CSV, vide, de plus de
+  64 Mo ou de plus de 5 000 lignes). Le pipeline sauvegardé impute, normalise et applique XGBoost ; chaque flux devient
+  une alerte conforme au contrat. Le moteur écarte les alertes bénignes, rattache les autres à un incident existant ou en
+  crée un, recalcule sévérité et priorité, et tout est écrit dans SQLite et le journal d'audit. Sur la page d'un incident,
+  <span class="mono">POST /analyze/{id}</span> construit les preuves à partir des seules alertes stockées et interroge le LLM
+  (cache et délai de 15 s entre deux appels). Chaque action recommandée reste « en attente » jusqu'à la décision de
+  l'analyste, journalisée, et <span class="mono">GET /reports/{id}?format=pdf</span> assemble le rapport final.</p>
+</section>
+
+<!-- =============================== 4. DONNÉES =============================== -->
+<section class="chapter" id="ch4">
+  <h2 data-toc="ch4"><span class="num">4.</span>Données : CIC-IDS2017</h2>
+
+  <h3>4.1 Présentation du jeu de données</h3>
+  <p>CIC-IDS2017 [1] a été produit par l'Institut canadien de cybersécurité : un réseau d'entreprise reconstitué a été
+  observé du lundi 3 au vendredi 7 juillet 2017, pendant que des attaques réelles étaient lancées à des moments connus.
+  Le trafic a été converti en flux par CICFlowMeter ; chaque flux est décrit par environ 80 statistiques (durée, nombre
+  et taille des paquets, intervalles, drapeaux TCP…) et porte une étiquette. Nous utilisons la version
+  <i>GeneratedLabelledFlows</i>, qui conserve les IP, les ports et l'horodatage, indispensables à la corrélation.</p>
+
+  <table>
+    <thead><tr><th>Fichier (jour)</th><th class="n">Flux</th><th>Étiquettes d'attaque présentes</th></tr></thead>
+    <tr><td>Lundi</td><td class="n">529 918</td><td>aucune (trafic bénin uniquement)</td></tr>
+    <tr><td>Mardi</td><td class="n">445 909</td><td>FTP-Patator 7 938 · SSH-Patator 5 897</td></tr>
+    <tr><td>Mercredi</td><td class="n">692 703</td><td>DoS Hulk 231 073 · GoldenEye 10 293 · slowloris 5 796 · Slowhttptest 5 499 · Heartbleed 11</td></tr>
+    <tr><td>Jeudi matin (WebAttacks)</td><td class="n">170 366</td><td>Brute Force web 1 507 · XSS 652 · injection SQL 21</td></tr>
+    <tr><td>Jeudi après-midi</td><td class="n">288 602</td><td>Infiltration 36</td></tr>
+    <tr><td>Vendredi matin</td><td class="n">191 033</td><td>Bot 1 966</td></tr>
+    <tr><td>Vendredi après-midi (PortScan)</td><td class="n">286 467</td><td>PortScan 158 930</td></tr>
+    <tr><td>Vendredi après-midi (DDoS)</td><td class="n">225 745</td><td>DDoS 128 027</td></tr>
+    <tr><td><b>Total</b></td><td class="n"><b>2 830 743</b></td><td>dont 2 273 097 flux bénins (80,3 %)</td></tr>
+    <caption><b>Tableau 1 : Contenu des huit fichiers</b>, compté sur les fichiers bruts (lignes vides exclues).
+    Chaque famille d'attaque n'apparaît qu'un seul jour, ce qui détermine le choix du découpage (section 5.2).</caption>
+  </table>
+
+  <h3>4.2 Audit des étiquettes : 288 602 lignes vides</h3>
+  <p>Un premier passage du prétraitement signalait 288 602 étiquettes manquantes, toutes dans le fichier du jeudi matin.
+  Ce volume, 63 % des lignes du fichier, pouvait révéler un défaut de lecture. Nous avons vérifié le fichier brut :
+  les 170 366 premières lignes de données sont complètes et toutes étiquetées ; les lignes 170 368 à 458 969 ne
+  contiennent que des virgules, sans aucune valeur, ni caractéristique ni étiquette. Il s'agit d'un remplissage du
+  fichier d'origine, non d'une perte d'information. Ces lignes sont supprimées et le nombre est consigné dans le
+  rapport de prétraitement. Nous avons également vérifié que les étiquettes « Web Attack – … », écrites avec un tiret
+  long encodé en Windows-1252, sont bien reconnues.</p>
+
+  <h3>4.3 Regroupement en sept classes</h3>
+  <p>Les quinze étiquettes d'origine sont regroupées en sept classes qui correspondent à des décisions différentes pour
+  l'analyste. Les trois attaques web deviennent « Web Attack », les variantes de déni de service « DoS/DDoS » (Heartbleed,
+  11 flux, y est rattaché faute d'effectif), FTP-Patator et SSH-Patator « Brute Force ».</p>
+  <table class="avoid">
+    <thead><tr><th style="width:17%">Classe</th><th>Étiquettes d'origine</th><th class="n">Flux disponibles</th><th class="n">Après plafond</th></tr></thead>
+    <tr><td>Benign</td><td>BENIGN</td><td class="n">2 273 097</td><td class="n">40 000</td></tr>
+    <tr><td>DoS/DDoS</td><td>DoS Hulk, GoldenEye, slowloris, Slowhttptest, DDoS, Heartbleed</td><td class="n">380 699</td><td class="n">40 000</td></tr>
+    <tr><td>Port Scan</td><td>PortScan</td><td class="n">158 930</td><td class="n">40 000</td></tr>
+    <tr><td>Brute Force</td><td>FTP-Patator, SSH-Patator</td><td class="n">13 835</td><td class="n">13 835</td></tr>
+    <tr><td>Web Attack</td><td>Brute Force web, XSS, injection SQL</td><td class="n">2 180</td><td class="n">2 180</td></tr>
+    <tr><td>Botnet</td><td>Bot</td><td class="n">1 966</td><td class="n">1 966</td></tr>
+    <tr><td>Infiltration</td><td>Infiltration</td><td class="n">36</td><td class="n">36</td></tr>
+    <caption><b>Tableau 2 : Classes canoniques.</b> Le plafond de 40 000 flux par classe, tiré aléatoirement, limite le
+    déséquilibre et la durée d'entraînement ; les classes rares sont gardées entières. Total retenu : 138 017 flux.</caption>
+  </table>
+
+  <h3>4.4 Prétraitement</h3>
+  <ol>
+    <li><b>Fusion</b> des huit fichiers et normalisation des noms de colonnes (espaces superflus).</li>
+    <li><b>Nettoyage</b> : suppression des lignes sans étiquette (288 602) et des doublons exacts (203) ; remplacement des
+    valeurs infinies, présentes dans <span class="mono">Flow Bytes/s</span> et <span class="mono">Flow Packets/s</span>, par des valeurs manquantes.</li>
+    <li><b>Horodatage</b> : conversion en UTC, utilisée pour le découpage chronologique et la corrélation.</li>
+    <li><b>Prévention des fuites</b> : retrait des colonnes qui donnent la réponse ou identifient la machine
+    (<span class="mono">Label</span>, <span class="mono">Flow ID</span>, <span class="mono">Source IP</span>,
+    <span class="mono">Destination IP</span>, <span class="mono">Timestamp</span>). Un modèle qui apprendrait l'IP de
+    l'attaquant du jeu de données serait parfait au test et inutile ailleurs.</li>
+    <li><b>Variables</b> : 77 statistiques numériques de flux ; imputation par la médiane et standardisation, ajustées sur
+    l'entraînement seul et enregistrées avec le modèle.</li>
+  </ol>
+  <p>Toutes ces étapes sont rejouables par une commande et produisent un rapport JSON qui documente chaque
+  suppression.</p>
+</section>
+
+<!-- =============================== 5. MODÈLE =============================== -->
+<section class="chapter" id="ch5">
+  <h2 data-toc="ch5"><span class="num">5.</span>Modèle de détection</h2>
+
+  <h3>5.1 Formulation</h3>
+  <p>La détection est traitée comme une classification supervisée en sept classes, flux par flux. Un flux classé dans
+  une autre classe que « Benign » devient une alerte malveillante. La métrique principale est le <b>F1 macro</b> : elle
+  donne le même poids à chaque classe, si bien qu'un modèle qui ignorerait les classes rares (Botnet, Infiltration) serait
+  pénalisé même avec une excellente exactitude globale. Pour l'usage SOC, nous suivons aussi le taux de détection des
+  attaques (rappel « malveillant ») et le taux de fausses alertes sur le trafic bénin.</p>
+
+  <h3>5.2 Découpage des données : le choix décisif</h3>
+  <p>Le découpage aléatoire, le plus courant dans les travaux sur CIC-IDS2017, mélange entraînement et test des flux
+  quasi identiques d'une même attaque, émis à quelques millisecondes d'intervalle : le modèle reconnaît alors des
+  doublons au lieu de généraliser, et les scores sont surestimés [3]. Notre première version utilisait l'autre option de
+  la fiche de cadrage, tenir des jours entiers à l'écart. Comme chaque attaque n'existe qu'un seul jour, des classes
+  entières disparaissaient de l'entraînement : le modèle ne pouvait pas reconnaître ce qu'il n'avait jamais vu, d'où une
+  exactitude de 23,2 % et un F1 macro de 0,142.</p>
+  <p>Nous avons retenu un <b>découpage chronologique par classe à l'intérieur de chaque jour</b> : pour chaque couple
+  (jour, classe), les 80 % de flux les plus anciens servent à l'entraînement, les 20 % les plus récents au test. Toutes les
+  classes sont représentées des deux côtés, et le modèle est toujours testé sur des flux <i>postérieurs</i> à ceux qu'il a
+  appris, comme en production.</p>
+
+  <figure>
+  <svg viewBox="0 0 760 130" width="100%" role="img" aria-label="Découpage">
+    <g font-size="10">
+      <text x="0" y="14" font-weight="bold" fill="#000000">Aléatoire (écarté)</text>
+      <g transform="translate(150,4)">
+        <rect width="560" height="16" fill="#e6e6e6"/>
+        <g fill="#8c8c8c">
+          <rect x="18" width="8" height="16"/><rect x="70" width="8" height="16"/><rect x="131" width="8" height="16"/><rect x="190" width="8" height="16"/><rect x="250" width="8" height="16"/><rect x="301" width="8" height="16"/><rect x="366" width="8" height="16"/><rect x="420" width="8" height="16"/><rect x="480" width="8" height="16"/><rect x="530" width="8" height="16"/>
+        </g>
+      </g>
+      <text x="0" y="52" font-weight="bold" fill="#000000">Jours entiers (1re version)</text>
+      <g transform="translate(150,42)">
+        <rect width="392" height="16" fill="#e6e6e6"/><rect x="392" width="168" height="16" fill="#8c8c8c"/>
+        <text x="196" y="12" text-anchor="middle" font-size="9">lun → jeu : Brute Force, DoS, Web…</text>
+        <text x="476" y="12" text-anchor="middle" font-size="9" fill="#fff">ven : Bot, Scan, DDoS</text>
+      </g>
+      <text x="0" y="90" font-weight="bold" fill="#000000">Par jour et par classe</text>
+      <text x="0" y="103" fill="#000000">(retenu)</text>
+      <g transform="translate(150,80)">
+        <g><rect width="88" height="16" fill="#e6e6e6"/><rect x="88" width="22" height="16" fill="#8c8c8c"/></g>
+        <g transform="translate(115,0)"><rect width="88" height="16" fill="#e6e6e6"/><rect x="88" width="22" height="16" fill="#8c8c8c"/></g>
+        <g transform="translate(230,0)"><rect width="88" height="16" fill="#e6e6e6"/><rect x="88" width="22" height="16" fill="#8c8c8c"/></g>
+        <g transform="translate(345,0)"><rect width="88" height="16" fill="#e6e6e6"/><rect x="88" width="22" height="16" fill="#8c8c8c"/></g>
+        <g transform="translate(460,0)"><rect width="80" height="16" fill="#e6e6e6"/><rect x="80" width="20" height="16" fill="#8c8c8c"/></g>
+        <text x="55" y="30" text-anchor="middle" font-size="8.5" fill="#333333">(mer, DoS)</text>
+        <text x="170" y="30" text-anchor="middle" font-size="8.5" fill="#333333">(mer, Benign)</text>
+        <text x="285" y="30" text-anchor="middle" font-size="8.5" fill="#333333">(jeu, Web)</text>
+        <text x="400" y="30" text-anchor="middle" font-size="8.5" fill="#333333">(ven, Bot)</text>
+        <text x="510" y="30" text-anchor="middle" font-size="8.5" fill="#333333">…</text>
+      </g>
+      <rect x="150" y="118" width="10" height="10" fill="#e6e6e6"/><text x="165" y="127">entraînement</text>
+      <rect x="250" y="118" width="10" height="10" fill="#8c8c8c"/><text x="265" y="127">test</text>
+      <text x="320" y="127" fill="#333333">le temps s'écoule de gauche à droite dans chaque bloc</text>
+    </g>
+  </svg>
+  <figcaption><b>Figure 2 : Trois façons de découper.</b> L'aléatoire disperse le test au milieu de l'entraînement (fuite
+  temporelle). Les jours entiers retirent des familles complètes de l'entraînement. Le découpage retenu garde toutes les
+  classes et teste toujours les flux les plus récents de chaque (jour, classe).</figcaption>
+  </figure>
+
+  <h3>5.3 Modèles comparés et sélection</h3>
+  <p>Trois modèles ont été entraînés dans le même pipeline (imputation médiane puis standardisation) et comparés sur un
+  ensemble de <b>validation</b> construit de la même manière, à l'intérieur de l'entraînement. Le test final n'a été
+  utilisé qu'une seule fois, après le choix.</p>
+  <table>
+    <thead><tr><th>Modèle</th><th>Paramètres principaux</th><th class="n">F1 macro (validation)</th></tr></thead>
+    <tr><td>Référence « classe majoritaire »</td><td>prédit toujours la classe la plus fréquente</td><td class="n">0,064</td></tr>
+    <tr><td>Random Forest</td><td>300 arbres, poids de classe équilibrés par sous-échantillon</td><td class="n">0,911</td></tr>
+    <tr><td><b>XGBoost</b> (retenu)</td><td>300 arbres, profondeur 8, taux d'apprentissage 0,1, sous-échantillonnage 0,8 des lignes et des colonnes, objectif <span class="mono">multi:softprob</span></td><td class="n"><b>0,975</b></td></tr>
+    <caption><b>Tableau 3 : Sélection du modèle.</b> Ensembles : 110 410 flux d'entraînement, 27 605 de validation,
+    27 607 de test.</caption>
+  </table>
+  <p>XGBoost [4] l'emporte nettement sur la forêt aléatoire, en particulier sur les classes minoritaires où le
+  boosting corrige itérativement les erreurs. Il produit aussi des probabilités bien étalonnées, affichées dans
+  l'interface pour chaque alerte. Le modèle sauvegardé pèse 2,8 Mo et se charge en moins d'une seconde.</p>
+
+  <h3>5.4 Variables les plus utiles</h3>
+  <p>L'importance par gain place en tête des statistiques de taille de paquets dans le sens retour
+  (<span class="mono">Subflow Bwd Packets</span> 0,118, <span class="mono">Min Packet Length</span> 0,098,
+  <span class="mono">Bwd Packet Length Min</span> 0,095, <span class="mono">Bwd Packet Length Std</span> 0,094) puis le drapeau PSH.
+  C'est cohérent avec la nature des attaques : un scan de ports reçoit des réponses minuscules, une attaque par force
+  brute échange des paquets de taille très régulière, un déni de service lent laisse des connexions presque vides. Les
+  ports et adresses ne figurent pas parmi les variables, ce qui écarte un apprentissage « par cœur » des machines du
+  laboratoire.</p>
+
+  <h3>5.5 Jeu de démonstration tenu à l'écart</h3>
+  <p>Pour la démonstration et pour une mesure indépendante, le script <span class="mono">scripts/build_demo_dataset.py</span>
+  extrait des fichiers <b>bruts</b> des flux strictement postérieurs, pour chaque jour et chaque classe, au dernier flux
+  d'entraînement, puis retire 1 525 flux identiques à un flux d'entraînement. Il en résulte 4 508 flux (2 500 bénins, 500 DoS,
+  500 Port Scan, 400 Brute Force, 300 Web, 300 Botnet, 8 Infiltration), compressés en 470 Ko et inclus dans l'image Docker.
+  C'est ce trafic que l'application charge au démarrage, rejoue en direct et dans lequel elle tire trois cas au hasard.</p>
+</section>
+
+<!-- =============================== 6. MOTEUR D'INCIDENTS =============================== -->
+<section class="chapter" id="ch6">
+  <h2 data-toc="ch6"><span class="num">6.</span>Moteur d'incidents : corrélation, sévérité, priorité</h2>
+
+  <p>Le moteur transforme un flot d'alertes en une liste courte d'incidents. Il est volontairement <b>déterministe</b> :
+  avec les mêmes alertes, il produit toujours les mêmes incidents, et chaque décision est accompagnée de la règle qui l'a
+  déclenchée. Tous les seuils sont regroupés dans une configuration unique (<span class="mono">EngineConfig</span>).</p>
+
+  <h3>6.1 Validation et corrélation</h3>
+  <p>Chaque alerte est d'abord validée contre le contrat ; les alertes bénignes sont écartées. Les alertes malveillantes
+  sont triées par date puis regroupées selon la clé <b>(IP source, IP destination, type d'attaque)</b>. Une alerte rejoint
+  l'incident ouvert de même clé si elle survient au plus <b>5 minutes</b> après la dernière alerte de cet incident ; sinon un
+  nouvel incident est créé. La fenêtre est donc glissante : une attaque continue de deux heures reste un seul incident,
+  tandis que deux campagnes séparées par une pause produisent deux incidents. Les lots successifs mettent à jour les
+  incidents existants au lieu d'en créer des doublons.</p>
+
+  <h3>6.2 Règles de sévérité</h3>
+  <p>Les règles sont évaluées dans l'ordre ; la première satisfaite fixe la sévérité. La fréquence est le nombre d'alertes
+  divisé par la durée de l'incident (au moins une minute).</p>
+  <table>
+    <thead><tr><th style="width:12%">Sévérité</th><th>Condition (première règle satisfaite)</th></tr></thead>
+    <tr><td><b>Critical</b></td><td>≥ 40 alertes, confiance moyenne ≥ 0,95 et fréquence ≥ 2 alertes/min</td></tr>
+    <tr><td><b>High</b></td><td>catégorie critique par nature (DoS/DDoS, Infiltration) avec ≥ 3 alertes et confiance ≥ 0,70 ; ou ≥ 10 alertes, confiance ≥ 0,85 et ≥ 1 alerte/min ; ou catégorie « haute » (Web Attack, Botnet) avec ≥ 3 alertes et confiance ≥ 0,70</td></tr>
+    <tr><td><b>Medium</b></td><td>≥ 3 alertes et confiance ≥ 0,70 ; ou ≥ 2 alertes et ≥ 0,25 alerte/min ; ou catégorie « moyenne » (Brute Force, Port Scan) avec confiance ≥ 0,70</td></tr>
+    <tr><td><b>Low</b></td><td>aucune des règles précédentes (typiquement une alerte isolée)</td></tr>
+    <caption><b>Tableau 4 : Règles de sévérité.</b> La règle déclenchée est recopiée dans l'explication de l'incident.</caption>
+  </table>
+
+  <h3>6.3 Score de priorité</h3>
+  <p>La priorité départage les incidents de même sévérité. C'est une somme pondérée bornée à 100 :</p>
+  <table>
+    <thead><tr><th>Composante</th><th>Calcul</th><th class="n">Maximum</th></tr></thead>
+    <tr><td>Sévérité</td><td>Critical 40, High 30, Medium 20, Low 10</td><td class="n">40</td></tr>
+    <tr><td>Volume</td><td>15 × min(nombre d'alertes / 20 ; 1)</td><td class="n">15</td></tr>
+    <tr><td>Nature de l'attaque</td><td>DoS/DDoS et Infiltration 20, Web Attack et Botnet 17, Brute Force 12, Port Scan 7</td><td class="n">20</td></tr>
+    <tr><td>Confiance</td><td>15 × confiance moyenne du modèle</td><td class="n">15</td></tr>
+    <tr><td>Concentration</td><td>10 × (1 − durée / 5 min), nul pour une alerte isolée</td><td class="n">10</td></tr>
+  </table>
+
+  <div>
+    <p><b>Exemple vérifié : INC-0003.</b> 248 alertes DoS/DDoS de 172.16.0.1 vers 192.168.10.50:80 en 2 minutes,
+    confiance moyenne 0,9881, fréquence 124 alertes/min → règle Critical. Priorité = 40 (Critical) + 15 (volume plafonné)
+    + 20 (DoS) + 15 (15 × 0,9881 arrondi) + 6 (10 × (1 − 2/5)) = <b>96/100</b>, exactement la valeur affichée par l'application.</p>
+  </div>
+
+  <h3>6.4 Résultat sur le trafic de démonstration</h3>
+  <p>Sur les 4 508 flux tenus à l'écart, le modèle signale 1 942 alertes malveillantes que le moteur regroupe en
+  <b>23 incidents</b> : 7 Critical, 9 High, 3 Medium, 4 Low. L'analyste passe ainsi de 1 942 lignes à examiner à 23
+  dossiers, dont les sept premiers concentrent l'essentiel du volume malveillant. Les incidents Low sont des alertes
+  isolées (une seule alerte Web ou Botnet) : ils restent visibles mais en bas de liste.</p>
+  <p><b>Pourquoi des règles plutôt qu'un modèle ou un LLM ?</b> La sévérité engage la réponse de l'équipe ; elle doit être
+  reproductible, explicable en une phrase et testable. Les 27 tests du moteur vérifient chaque règle, les cas
+  limites (horodatages sans fuseau, doublons d'identifiants dans un lot, incidents en cours) et la conformité au contrat.</p>
+</section>
+
+<!-- =============================== 7. ANALYSTE IA =============================== -->
+<section class="chapter" id="ch7">
+  <h2 data-toc="ch7"><span class="num">7.</span>Analyste IA et garde-fous</h2>
+
+  <h3>7.1 Rôle de l'analyste IA</h3>
+  <p>Le moteur dit <i>quoi</i> et <i>à quel point c'est grave</i> ; l'analyste IA dit <i>ce que cela signifie</i> et
+  <i>que faire</i>. Pour chaque incident, il produit un résumé, une description de ce qui s'est passé, les raisons pour
+  lesquelles le trafic est suspect, les preuves, l'impact potentiel, des étapes d'investigation, des actions recommandées,
+  les techniques MITRE ATT&amp;CK [5] correspondantes et les informations manquantes.</p>
+
+  <h3>7.2 Conception : un LLM encadré par du code</h3>
+  <ol>
+    <li><b>Preuves d'abord.</b> Le code calcule un résumé factuel à partir des alertes stockées : nombre, fenêtre
+    temporelle, IP et ports avec leurs effectifs, protocoles, confiance minimale, moyenne et maximale, plus dix alertes
+    d'exemple. Les champs texte sont analysés pour détecter des tentatives d'injection ; les champs IP qui ne sont pas des
+    IP valides sont masqués.</li>
+    <li><b>Prompt contraint.</b> Le message système impose de n'utiliser que ces preuves, interdit de modifier la sévérité,
+    exige que les actions restent des suggestions et impose une réponse JSON à champs fixes.</li>
+    <li><b>Appel.</b> L'appel passe par l'API Groq compatible OpenAI (<span class="mono">gpt-oss-120b</span>, effort de
+    raisonnement « faible », 2 000 jetons au plus), avec un délai maximal de 30 s.</li>
+    <li><b>Contrôle de la réponse.</b> Le JSON est vérifié champ par champ ; toute IPv4 citée mais absente des preuves est
+    remplacée par « [unverified IP removed] » ; la sévérité et la priorité sont réécrites depuis le moteur.</li>
+    <li><b>Tolérance aux pannes.</b> En cas de quota dépassé (HTTP 429), d'erreur serveur ou de JSON invalide, l'appel est
+    retenté jusqu'à 3 fois en respectant l'en-tête <span class="mono">Retry-After</span> (attente plafonnée à 12 s). Si tout
+    échoue, ou sans clé d'API, un <b>analyste à règles</b> fondé sur des fiches de réponse par classe prend le relais, et
+    la raison du repli est affichée.</li>
+  </ol>
+
+  <h3>7.3 Parades testées</h3>
+  <table>
+    <thead><tr><th style="width:26%">Risque</th><th>Parade</th><th style="width:22%">Test automatique</th></tr></thead>
+    <tr><td>IP ou faits inventés</td><td>Prompt limité aux preuves ; IPv4 non vérifiées retirées et signalées</td><td>réponse simulée contenant une IP inconnue</td></tr>
+    <tr><td>Modification de la sévérité</td><td>Sévérité et priorité toujours recopiées depuis le moteur ; tentative signalée</td><td>réponse simulée « Low » sur un incident Critical</td></tr>
+    <tr><td>Injection de prompt via les données</td><td>Détection de motifs d'instruction dans les champs ; masquage des faux champs IP</td><td>alerte contenant « ignore previous instructions »</td></tr>
+    <tr><td>Panne, quota, JSON invalide</td><td>Nouvelles tentatives bornées puis repli à règles</td><td>transport simulé renvoyant 429, 500, JSON tronqué</td></tr>
+    <tr><td>Action autonome</td><td>Actions « en attente » ; décision humaine journalisée avec <span class="mono">executed: false</span></td><td>approbation, rejet, action inexistante (404)</td></tr>
+    <tr><td>Rafales d'appels coûteux</td><td>Cache de la dernière analyse, délai de 15 s entre deux analyses d'un incident</td><td>deux appels successifs</td></tr>
+    <caption><b>Tableau 5 : Garde-fous.</b> Les tests utilisent un LLM simulé : ils sont gratuits, déterministes et
+    tournent dans l'intégration continue.</caption>
+  </table>
+
+  <h3>7.4 Exemple réel d'analyse par le LLM</h3>
+  <p>La figure 3 montre la réponse effectivement produite par <span class="mono">gpt-oss-120b</span> pour INC-0003.
+  L'explication cite les bons effectifs (248 alertes), la bonne fenêtre (13 h 58–14 h 00), la règle de sévérité réelle et
+  la seule IP source présente ; les étapes d'investigation sont concrètes et les actions sont formulées comme des
+  propositions (« If approved, … »). La section « Limits » reconnaît honnêtement ce que des statistiques de flux ne
+  permettent pas de savoir.</p>
+
+  <figure>
+    <div class="shot crop" style="height:62mm"><img src="img/11_llm_analysis.png" alt="Analyse LLM"></div>
+    <figcaption><b>Figure 3 : Analyse réelle de INC-0003 par le LLM</b> (badge « LLM · openai/gpt-oss-120b »). À droite, les
+    alertes qui servent de preuves. En bas de page (hors cadre), le bilan des garde-fous : aucune IP retirée, aucune
+    injection détectée. La sévérité affichée provient du moteur, pas du LLM.</figcaption>
+  </figure>
+
+  <div>
+    <p><b>Erreur relevée dans cette même réponse :</b> « near-perfect confidence values (0.9998-1.0) ». Le LLM a généralisé
+    à partir des dix alertes d'exemple, alors que la confiance minimale de l'incident est 0,5933 (valeur pourtant fournie
+    dans les preuves). Les garde-fous contrôlent les IP et la sévérité, mais pas encore les nombres : c'est une limite
+    identifiée (chapitre 11).</p>
+  </div>
+
+  <h3>7.5 Mode dégradé : l'analyste à règles</h3>
+  <p>Sans clé d'API, ou si le service échoue, l'analyse est produite en 1,8 ms (médiane) à partir des mêmes preuves et
+  d'une fiche par classe (description, raisons, impact, étapes, actions, techniques MITRE). Elle est moins rédigée mais
+  exacte par construction ; l'interface l'identifie clairement (badge « Rule-based analyst » et raison du repli, figure 6).
+  L'application reste donc entièrement utilisable hors ligne, en soutenance comme sur une machine sans accès Internet.</p>
+</section>
+
+<!-- =============================== 8. APPLICATION =============================== -->
+<section class="chapter" id="ch8">
+  <h2 data-toc="ch8"><span class="num">8.</span>L'application en fonctionnement</h2>
+  <p>Les captures proviennent de l'application réelle sur le trafic de démonstration, analyste IA en mode dégradé
+  (sans clé d'API), sauf la figure 3.</p>
+
+  <h3>8.1 Vue d'ensemble</h3>
+  <figure>
+    <div class="shot crop" style="height:54mm"><img src="img/01_overview.png" alt="Vue d'ensemble"></div>
+    <figcaption><b>Figure 4 : Page « Overview ».</b> Indicateurs clés (4 508 flux, 1 942 alertes malveillantes, 22 incidents
+    ouverts dont 7 critiques, taux de détection 96,7 %), alertes par heure empilées par type et sévérités. Hors cadre :
+    principales sources et incidents les plus prioritaires.</figcaption>
+  </figure>
+
+  <h3>8.2 Détection en direct, incidents et alertes</h3>
+  <figure>
+    <div class="shot crop" style="height:56mm"><img src="img/02_live.png" alt="Détection en direct"></div>
+    <figcaption><b>Figure 5 : Page « Live detection ».</b> Le rejeu fait passer le trafic tenu à l'écart par le modèle
+    puis le moteur, par lots de 150 flux toutes les 2 s : exactitude du lot (98,0 % par rapport aux étiquettes), alertes
+    malveillantes, fil des incidents créés ou mis à jour. À droite, l'import d'un CSV.</figcaption>
+  </figure>
+  <p>La page « Incidents » liste les 23 incidents triés par priorité (type, sévérité, nombre d'alertes, statut, état de
+  l'analyse), avec filtres et export CSV. La page « Alerts » liste les 4 508 alertes avec recherche par identifiant ou IP,
+  filtres et pagination ; le détail d'une alerte montre les probabilités des trois classes les plus probables, les champs
+  d'origine du flux et l'alerte brute au format du contrat.</p>
+
+  <h3>8.3 Détail d'un incident</h3>
+  <figure>
+    <div class="shot crop" style="height:86mm"><img src="img/06_incident_detail.png" alt="Détail d'un incident"></div>
+    <figcaption><b>Figure 6 : Détail de INC-0003 en mode dégradé.</b> En-tête avec sévérité, priorité, statut modifiable et
+    bouton de rapport PDF ; indicateurs (248 alertes, confiance moyenne 98,8 %, minimum 59,3 %) ; analyse produite par
+    l'analyste à règles, avec la raison du repli affichée en clair. Plus bas sur la page, les actions recommandées montrent
+    les décisions prises : la première a été approuvée par Nisrine avec sa note, la troisième rejetée.</figcaption>
+  </figure>
+
+  <h3>8.4 Modèle et évaluation</h3>
+  <figure>
+    <div class="shot crop" style="height:80mm"><img src="img/08_test_cases.png" alt="Modèle"></div>
+    <figcaption><b>Figure 7 : Page « Model &amp; evaluation ».</b> Les trois critères de réussite avec leur cible, le tirage
+    de trois cas aléatoires du jeu de test (ici trois prédictions correctes, avec les probabilités par classe), la matrice
+    de confusion sur le trafic tenu à l'écart et les erreurs les plus fréquentes. Plus bas sur la page (hors cadre) : résultats par classe, importance
+    des variables et test de robustesse.</figcaption>
+  </figure>
+
+  <h3>8.5 Rapports, audit et API</h3>
+  <p>La page « Reports » propose pour chaque incident un rapport PDF ou JSON (identifiant, fenêtre temporelle, type,
+  sévérité et priorité avec la règle déclenchée, analyse, actions et décisions, bilan des garde-fous, jusqu'à 25 alertes).
+  Les 19 routes de l'API sont documentées automatiquement au format OpenAPI (page <span class="mono">/docs</span>). Le
+  journal d'audit trace chaque opération (chargement, analyses, changements de statut, décisions, rapports) et distingue
+  les actions humaines de celles de l'analyste IA.</p>
+
+  <h3>8.6 Gestion des erreurs et cas limites</h3>
+  <p>Les entrées invalides reçoivent un code HTTP explicite : 415 pour un fichier qui n'est pas un CSV, 400 pour un CSV
+  vide, 413 au-delà des limites d'import, 422 pour un identifiant malformé ou un corps de requête invalide (schémas
+  Pydantic stricts), 404 pour un incident ou une action inexistants. Un LLM absent ou en échec déclenche le repli à
+  règles, et les valeurs infinies ou manquantes des flux sont imputées par la médiane apprise.</p>
+</section>
+
+<!-- =============================== 9. DÉPLOIEMENT =============================== -->
+<section class="chapter" id="ch9">
+  <h2 data-toc="ch9"><span class="num">9.</span>Déploiement et qualité logicielle</h2>
+
+  <h3>9.1 Installation en une commande</h3>
+  <div class="avoid"><p>Sur une machine où seul Docker est installé :</p>
+  <pre>git clone https://github.com/nisrineamroug/AGENT-SOC-INTELLIGENT.git
+cd AGENT-SOC-INTELLIGENT
+docker compose up --build        # puis ouvrir http://localhost:8000</pre></div>
+  <p>L'image contient le modèle entraîné, le pipeline de prétraitement et le trafic de démonstration : au premier
+  démarrage, la base est remplie automatiquement (4 508 flux, 23 incidents) et l'application est immédiatement
+  démontrable. Pour activer le LLM, il suffit de copier <span class="mono">.env.example</span> en <span class="mono">.env</span> et d'y
+  placer une clé Groq ; sans clé, tout fonctionne avec l'analyste à règles. La base SQLite est stockée dans un volume
+  Docker et survit aux redémarrages.</p>
+
+  <h3>9.2 Image Docker</h3>
+  <p>L'image part de <span class="mono">python:3.11-slim</span> avec des dépendances figées à la version exacte ; elle
+  s'exécute sous un utilisateur non privilégié, intègre une vérification de santé sur <span class="mono">/health</span>, et
+  le fichier <span class="mono">.dockerignore</span> exclut données brutes, environnements et secrets.</p>
+  <div>
+    <p><b>Problème rencontré.</b> La première version de l'image installait la bibliothèque OpenMP par
+    <span class="mono">apt-get</span> ; la construction échouait (code 100) sur le réseau de l'équipe. Le diagnostic a montré
+    un pare-feu qui inspecte le trafic TLS et remplace les certificats, ce qui casse les dépôts Debian mais pas PyPI.
+    Solution : utiliser sous Linux le paquet <span class="mono">xgboost-cpu</span>, qui embarque OpenMP. Cela supprime toute
+    dépendance système et allège l'image de 336 Mo de bibliothèques GPU inutiles (image finale : 847 Mo). Le paquet
+    standard reste utilisé sous Windows et macOS grâce à des marqueurs de plateforme.</p>
+  </div>
+
+  <h3>9.3 Intégration continue</h3>
+  <p>À chaque <i>push</i> et chaque <i>pull request</i>, GitHub Actions exécute deux tâches : (1) installation des
+  dépendances de développement et exécution de toute la suite de tests avec mesure de couverture, rapport archivé ;
+  (2) si les tests passent, construction de l'image Docker, démarrage du conteneur et attente d'une réponse positive de
+  <span class="mono">/health</span>. Une régression qui casse l'application ou son conteneur est donc détectée avant la fusion.</p>
+
+  <h3>9.4 Tests</h3>
+  <table class="avoid">
+    <thead><tr><th>Suite</th><th>Ce qui est vérifié</th><th class="n">Tests</th></tr></thead>
+    <tr><td>Contrats</td><td>Schémas d'alerte et d'incident, exemples valides et invalides</td><td class="n">4</td></tr>
+    <tr><td>Détection</td><td>Normalisation des étiquettes, nettoyage, découpage chronologique, sélection sur validation, prédiction</td><td class="n">18</td></tr>
+    <tr><td>Moteur d'incidents</td><td>Chaque règle de sévérité, priorité, corrélation, incidents évolutifs, doublons, fuseaux</td><td class="n">27</td></tr>
+    <tr><td>Analyste IA</td><td>Preuves, garde-fous, nouvelles tentatives, repli, rapport PDF</td><td class="n">15</td></tr>
+    <tr><td>API</td><td>Routes, validation des entrées, erreurs, audit, export</td><td class="n">9</td></tr>
+    <tr><td>Intégration</td><td>Chaîne complète avec le vrai modèle et le vrai trafic de démonstration, LLM simulé</td><td class="n">4</td></tr>
+    <tr><td colspan="2"><b>Total</b> : 77 tests réussis en 46 s ; couverture de lignes 87 %</td><td class="n"><b>77</b></td></tr>
+    <caption><b>Tableau 6 : Suite de tests.</b> Mesure du 11 décembre 2026 (<span class="mono">pytest --cov</span>).
+    </caption>
+  </table>
+  <p>La couverture est de 89 à 100 % sur l'analyste IA, le backend et le moteur d'incidents. Elle est plus faible sur
+  les scripts d'entraînement en ligne de commande (59 %) et le script d'évaluation autonome (non couvert), exécutés
+  manuellement une fois par entraînement. Le code est annoté en types Python (<span class="mono">from __future__ import annotations</span>,
+  dataclasses, modèles Pydantic aux frontières de l'API).</p>
+
+  <h3>9.5 Performances</h3>
+  <p>Sur un ordinateur portable, le modèle classe <b>811 flux par seconde</b> ; la semaine de démonstration complète
+  (4 508 flux) traverse modèle, moteur et base en 13 s, ce qui correspond au remplissage initial du conteneur. Le
+  rejeu en direct traite 150 flux toutes les deux secondes sans saturer l'interface.</p>
+</section>
+
+<!-- =============================== 10. RÉSULTATS =============================== -->
+<section class="chapter" id="ch10">
+  <h2 data-toc="ch10"><span class="num">10.</span>Résultats mesurés</h2>
+
+  <h3>10.1 Critères de réussite</h3>
+  <table>
+    <thead><tr><th>Critère</th><th class="n">Cible</th><th class="n">Mesure</th><th>Statut</th></tr></thead>
+    <tr><td>F1 macro, test chronologique (27 607 flux)</td><td class="n">≥ 0,90</td><td class="n">0,966</td><td>atteint</td></tr>
+    <tr><td>Détection des attaques, trafic tenu à l'écart (2 008 attaques)</td><td class="n">≥ 95 %</td><td class="n">96,7 %</td><td>atteint</td></tr>
+    <tr><td>Fausses alertes, trafic bénin tenu à l'écart (2 500 flux)</td><td class="n">≤ 2 %</td><td class="n">0,04 %</td><td>atteint</td></tr>
+    <tr><td>IP inventées / sévérités modifiées par l'IA (19 analyses réelles)</td><td class="n">0</td><td class="n">0 / 0</td><td>atteint</td></tr>
+    <tr><td>Actions exécutées sans décision humaine</td><td class="n">0</td><td class="n">0</td><td>atteint</td></tr>
+    <tr><td>Installation en une commande, CI au vert</td><td class="n">oui</td><td class="n">oui</td><td>atteint</td></tr>
+  </table>
+
+  <h3>10.2 Progression au fil du projet</h3>
+  <p>Entre la première version mesurée et la version finale, l'exactitude sur l'ensemble de test passe de 23,2 % à
+  97,4 % et le F1 macro de 0,142 à 0,966. Le gain vient surtout du protocole : l'ancien test contenait des classes
+  absentes de l'entraînement (section 5.2). Au bilan du 28 novembre, consigné dans le journal d'avancement, le projet
+  comptait 4 tests et aucun parcours complet démontré ; la version finale compte 77 tests, une couverture de 87 %, un
+  parcours données → rapport opérationnel et un déploiement Docker vérifié par l'intégration continue.</p>
+
+  <h3>10.3 Résultats par classe</h3>
+  <table>
+    <thead><tr><th>Classe</th><th class="n">Précision</th><th class="n">Rappel</th><th class="n">F1</th><th class="n">Support</th><th>Commentaire</th></tr></thead>
+    <tr><td>Benign</td><td class="n">0,931</td><td class="n">0,999</td><td class="n">0,963</td><td class="n">8 001</td><td>précision réduite par les attaques classées bénignes</td></tr>
+    <tr><td>Brute Force</td><td class="n">1,000</td><td class="n">0,997</td><td class="n">0,999</td><td class="n">2 767</td><td>échanges très réguliers, faciles à reconnaître</td></tr>
+    <tr><td>DoS/DDoS</td><td class="n">0,999</td><td class="n">0,919</td><td class="n">0,957</td><td class="n">8 001</td><td>rappel le plus faible des grandes classes</td></tr>
+    <tr><td>Port Scan</td><td class="n">0,988</td><td class="n">0,998</td><td class="n">0,993</td><td class="n">8 000</td><td></td></tr>
+    <tr><td>Botnet</td><td class="n">0,987</td><td class="n">0,952</td><td class="n">0,969</td><td class="n">394</td><td></td></tr>
+    <tr><td>Web Attack</td><td class="n">0,947</td><td class="n">0,943</td><td class="n">0,945</td><td class="n">436</td><td>confusion avec la navigation normale</td></tr>
+    <tr><td>Infiltration</td><td class="n">1,000</td><td class="n">0,875</td><td class="n">0,933</td><td class="n">8</td><td>8 flux de test : non significatif</td></tr>
+    <tr><td><b>Moyenne macro</b></td><td class="n"><b>0,979</b></td><td class="n"><b>0,955</b></td><td class="n"><b>0,966</b></td><td class="n">27 607</td><td>exactitude 97,3 %, F1 pondéré 0,973</td></tr>
+    <caption><b>Tableau 7 : Ensemble de test chronologique, XGBoost.</b></caption>
+  </table>
+
+  <h3>10.4 Trafic tenu à l'écart et matrice de confusion</h3>
+  <div class="two">
+  <figure>
+  <table class="heat">
+    <thead><tr><th></th><th>Ben.</th><th>Bot</th><th>Brute</th><th>DoS</th><th>Infil.</th><th>Scan</th><th>Web</th></tr></thead>
+    <tr><th class="r">Benign</th><td class="d">2499</td><td style="background:#eeeeee">1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><th class="r">Botnet</th><td style="background:#c8c8c8">13</td><td class="d">287</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><th class="r">Brute Force</th><td style="background:#eeeeee">2</td><td>0</td><td class="d">397</td><td>0</td><td>0</td><td>0</td><td style="background:#eeeeee">1</td></tr>
+    <tr><th class="r">DoS/DDoS</th><td style="background:#a6a6a6">30</td><td>0</td><td>0</td><td class="d">461</td><td>0</td><td style="background:#dddddd">6</td><td style="background:#eeeeee">3</td></tr>
+    <tr><th class="r">Infiltration</th><td style="background:#eeeeee">1</td><td>0</td><td>0</td><td>0</td><td class="d">7</td><td>0</td><td>0</td></tr>
+    <tr><th class="r">Port Scan</th><td style="background:#eeeeee">3</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="d">497</td><td>0</td></tr>
+    <tr><th class="r">Web Attack</th><td style="background:#c8c8c8">18</td><td>0</td><td style="background:#eeeeee">1</td><td style="background:#eeeeee">2</td><td>0</td><td>0</td><td class="d">279</td></tr>
+  </table>
+  <figcaption><b>Figure 8 : Matrice de confusion sur les 4 508 flux tenus à l'écart</b> (lignes : vraie classe ;
+  colonnes : prédiction). Les prédictions correctes sont en gras sur la diagonale ; hors diagonale, le gris est d'autant plus foncé que l'erreur est fréquente.</figcaption>
+  </figure>
+  <div>
+  <p>L'exactitude atteint <b>98,2 %</b> sur ce trafic brut jamais vu. Sur 81 erreurs, <b>67 (83 %)</b> sont des attaques
+  classées « Benign » : le modèle se trompe par omission bien plus que par excès. Un seul flux bénin sur 2 500 déclenche
+  une fausse alerte. Les confusions entre familles d'attaques sont rares (14 flux) et peu graves pour l'analyste, puisque
+  l'incident est créé dans les deux cas.</p>
+  <p>Pour un SOC, ce profil est préférable à l'inverse : chaque fausse alerte coûte du temps d'analyste, et la
+  corrélation compense en partie les omissions, car une attaque produit généralement des dizaines de flux dont la
+  plupart sont détectés.</p>
+  </div>
+  </div>
+
+  <h3>10.5 Analyse des erreurs typiques</h3>
+  <ul>
+    <li><b>DoS classé Benign (30 sur 500).</b> Il s'agit surtout d'attaques lentes (Slowloris, SlowHTTPTest) : elles
+    maintiennent des connexions ouvertes en envoyant très peu de données. Pris isolément, un tel flux ressemble à une
+    connexion inactive légitime ; le signal réside dans le <i>nombre</i> de connexions simultanées vers le même serveur, que
+    des statistiques par flux ne voient pas.</li>
+    <li><b>Web Attack classé Benign (18 sur 300).</b> Une injection SQL ou un XSS tient dans une requête HTTP courte, de
+    taille ordinaire. Sans le contenu des paquets, que CICFlowMeter ne conserve pas, elle ressemble à une page normale.</li>
+    <li><b>Botnet classé Benign (13 sur 300).</b> Les communications périodiques du botnet Ares vers son serveur de
+    commande ressemblent à des interrogations automatiques légitimes (mises à jour, synchronisation).</li>
+    <li><b>DoS classé Port Scan (6).</b> Des connexions très brèves et refusées pendant un déni de service ont la même
+    signature qu'une sonde de port.</li>
+  </ul>
+
+  <h3>10.6 Analyste IA : mesures sur incidents réels</h3>
+  <table>
+    <thead><tr><th>Série</th><th class="n">Incidents</th><th class="n">Réponses LLM</th><th class="n">Repli</th><th>Causes du repli</th></tr></thead>
+    <tr><td>1. Enchaînée sans pause, sans nouvelle tentative</td><td class="n">23</td><td class="n">7</td><td class="n">16</td><td>15 × quota de jetons dépassé (HTTP 429), 1 × échec de génération JSON (HTTP 400)</td></tr>
+    <tr><td>2. Rythme d'un analyste, avec nouvelles tentatives</td><td class="n">19</td><td class="n">19</td><td class="n">0</td><td>aucune (16 au premier essai, 3 après une nouvelle tentative)</td></tr>
+    <caption><b>Tableau 8 : Fiabilité de l'analyste IA.</b> La série 2 a été arrêtée volontairement après 19 des 23
+    incidents pour préserver le quota gratuit ; les quatre incidents restants sont des alertes isolées de sévérité Low.</caption>
+  </table>
+  <p>La première série a révélé deux défauts : l'offre gratuite limite à 8 000 jetons par minute, et le prompt initial
+  était volumineux. Entre les deux séries, nous avons ajouté les nouvelles tentatives avec respect de
+  <span class="mono">Retry-After</span>, compacté le prompt (JSON sans indentation, dix alertes d'exemple au lieu de toutes)
+  et réduit l'effort de raisonnement du modèle. Point important : même lors de la première série, l'application n'a
+  jamais été bloquée, le repli ayant produit une analyse dans les 16 cas.</p>
+  <p>Sur la série 2, la latence médiane est de <b>2,8 s</b> (minimum 2,0 s, maximum 23,6 s pour l'incident Infiltration,
+  dont la réponse était la plus longue). Les 19 réponses citent le nombre exact d'alertes de l'incident ; aucune ne contient
+  d'IP absente des preuves et aucune ne tente de modifier la sévérité. La qualité rédactionnelle est bonne : étapes
+  d'investigation concrètes, actions conditionnelles, limites explicitement reconnues (figure 3). L'erreur numérique
+  décrite en section 7.4 est la seule inexactitude relevée lors de notre relecture.</p>
+
+  <h3>10.7 Test de robustesse : familles d'attaques inconnues</h3>
+  <p>En tenant à l'écart les jours entiers (test à partir du 7 juillet), le modèle est confronté à des familles qu'il n'a
+  jamais vues (botnet, scan de ports, DDoS du vendredi). L'exactitude tombe à <b>15,8 %</b> et le F1 macro à
+  <b>0,182</b> : les attaques inconnues sont classées « Benign » ou dans la classe connue la plus proche. Ce résultat
+  n'est pas un défaut d'implémentation mais une propriété de tout classifieur supervisé ; il est affiché dans
+  l'application elle-même (page « Model &amp; evaluation ») et fonde la première piste d'amélioration.</p>
+</section>
+
+<!-- =============================== 11. LIMITES =============================== -->
+<section class="chapter" id="ch11">
+  <h2 data-toc="ch11"><span class="num">11.</span>Limites et pistes d'amélioration</h2>
+  <p>Les limites sont classées par priorité, c'est-à-dire par le risque qu'elles font courir à un utilisateur réel.</p>
+  <table>
+    <thead><tr><th style="width:4%">#</th><th style="width:37%">Limite</th><th>Amélioration proposée</th></tr></thead>
+    <tr><td>1</td><td><b>Attaques inconnues non détectées.</b> 15,8 % d'exactitude sur des familles jamais vues ; un
+    attaquant qui utilise une technique nouvelle passe pour du trafic bénin.</td>
+        <td><b>Priorité haute.</b> Ajouter en parallèle un détecteur d'anomalies entraîné sur le seul trafic bénin
+        (Isolation Forest ou autoencodeur) : tout flux trop éloigné du normal devient une alerte « Anomalie », même si sa
+        famille est inconnue.</td></tr>
+    <tr><td>2</td><td><b>Données de laboratoire.</b> CIC-IDS2017 date de 2017, provient d'un réseau simulé, et des défauts
+    d'étiquetage y ont été documentés [2]. Les flux d'une même campagne se ressemblent beaucoup : nos scores sont
+    probablement optimistes pour un réseau réel.</td>
+        <td><b>Priorité haute.</b> Réentraîner sur la version corrigée du jeu [2] puis sur du trafic du réseau cible ;
+        surveiller la dérive des distributions de variables en production.</td></tr>
+    <tr><td>3</td><td><b>Attaques lentes et web manquées.</b> La vision flux par flux, sans contenu, explique la majorité
+    des omissions (section 10.5).</td>
+        <td><b>Priorité moyenne.</b> Ajouter des variables agrégées par hôte sur une fenêtre glissante (connexions
+        simultanées, débit de requêtes, nombre de ports distincts) ; corréler avec les journaux du serveur web.</td></tr>
+    <tr><td>4</td><td><b>Quota gratuit du LLM et nombres non contrôlés.</b> Le quota limite le nombre d'analyses par
+    minute ; une imprécision numérique a été observée.</td>
+        <td><b>Priorité moyenne.</b> File d'attente des analyses ou offre payante ; étendre les garde-fous aux nombres
+        (comparer chaque valeur citée aux preuves, comme pour les IP).</td></tr>
+    <tr><td>5</td><td><b>Corrélation par couple d'IP.</b> Une attaque distribuée (plusieurs sources) produit plusieurs
+    incidents au lieu d'un.</td>
+        <td><b>Priorité basse.</b> Ajouter une corrélation par destination et par fenêtre, puis fusionner les incidents liés.</td></tr>
+    <tr><td>6</td><td><b>Mono-utilisateur.</b> Pas d'authentification ; le nom de l'analyste est déclaratif ; SQLite
+    ne convient pas à plusieurs écritures concurrentes.</td>
+        <td><b>Priorité basse.</b> Comptes et rôles (analyste, responsable), PostgreSQL, journal d'audit signé.</td></tr>
+  </table>
+
+  <h3>Regard critique sur la démarche</h3>
+  <p>Notre principale erreur de méthode a été d'adopter d'abord un découpage par jour sans vérifier la répartition des
+  classes par jour : la première mesure, très mauvaise, nous a obligés à comprendre la structure du jeu de données. À
+  l'inverse, mesurer tôt l'analyste IA sur tous les incidents nous a fait découvrir la limite de quota avant la
+  soutenance plutôt que pendant. Enfin, figer les contrats JSON dès la première semaine a permis de travailler en
+  parallèle ; mais l'intégration bout en bout est arrivée tard, et le journal d'avancement du 28 novembre signalait déjà
+  ce risque.</p>
+</section>
+
+<!-- =============================== 12. CONCLUSION =============================== -->
+<section class="chapter" id="ch12">
+  <h2 data-toc="ch12"><span class="num">12.</span>Conclusion</h2>
+  <p>Le projet livre une application complète et déployable qui traite le problème posé : à partir de 4 508 flux réseau,
+  elle produit 23 incidents classés par priorité, expliqués à partir des preuves et accompagnés d'actions qu'un analyste
+  valide ou rejette. Les trois critères de détection sont atteints sur du trafic tenu à l'écart (96,7 % des attaques
+  détectées, 0,04 % de fausses alertes, F1 macro 0,966), l'analyste IA n'a inventé aucune adresse ni modifié aucune
+  sévérité, et l'ensemble s'installe en une commande avec une intégration continue qui vérifie les tests et le conteneur.</p>
+  <p>Trois choix ont été déterminants. Le <b>découpage chronologique par classe</b> a donné une évaluation honnête là où les
+  découpages usuels surestimaient ou rendaient le test impossible. La <b>séparation stricte des rôles</b> (règles pour la
+  gravité, LLM pour l'explication, humain pour la décision) rend le système utile sans le rendre dangereux. Enfin, le
+  <b>mode dégradé systématique</b> garantit que l'application fonctionne toujours, avec ou sans service d'IA.</p>
+  <p>La limite principale est connue et mesurée : un classifieur supervisé ne reconnaît pas les attaques qu'il n'a jamais
+  vues. L'ajout d'un détecteur d'anomalies, puis l'entraînement sur du trafic réel, constituent les prochaines étapes
+  pour passer d'un démonstrateur fiable à un outil de production.</p>
+
+  <h2 id="refs" data-toc="refs">Références</h2>
+  <ol class="refs">
+    <li>I. Sharafaldin, A. H. Lashkari, A. A. Ghorbani. <i>Toward Generating a New Intrusion Detection Dataset and
+    Intrusion Traffic Characterization.</i> Proceedings of the 4th International Conference on Information Systems
+    Security and Privacy (ICISSP), 2018. Jeu CIC-IDS2017, Canadian Institute for Cybersecurity.</li>
+    <li>G. Engelen, V. Rimmer, W. Joosen. <i>Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study.</i>
+    IEEE Security and Privacy Workshops (SPW), 2021.</li>
+    <li>D. Arp, E. Quiring, F. Pendlebury, A. Warnecke, F. Pierazzi, C. Wressnegger, L. Cavallaro, K. Rieck. <i>Dos and
+    Don'ts of Machine Learning in Computer Security.</i> USENIX Security Symposium, 2022.</li>
+    <li>T. Chen, C. Guestrin. <i>XGBoost: A Scalable Tree Boosting System.</i> Proceedings of the 22nd ACM SIGKDD
+    Conference on Knowledge Discovery and Data Mining, 2016.</li>
+    <li>MITRE Corporation. <i>MITRE ATT&amp;CK</i>, base de connaissances des tactiques et techniques adverses,
+    attack.mitre.org ; techniques T1046, T1071.001, T1105, T1110, T1190, T1204, T1498 et T1499.002 utilisées pour la correspondance des incidents.</li>
+  </ol>
+</section>
+
+
+<script>
+(function(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+while((n=w.nextNode())){if(n.parentElement.closest('pre,code,.mono,style,script'))continue;
+let t=n.nodeValue;const o=t;t=t.replace(/(\d) (?=\d{3}(?!\d))/g,'$1\u00a0').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»')
+.replace(/ (%|:|;|\?|!)(?=\s|$|[),.])/g,'\u00a0$1');if(t!==o)n.nodeValue=t;}})();
+</script>
+</body>
+</html>

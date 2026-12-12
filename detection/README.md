@@ -83,9 +83,10 @@ It writes:
 
 The evaluation report includes accuracy, macro and weighted F1, per-class
 precision/recall/F1/support, false-positive counts and rates, and confusion
-matrices. The best model is selected by weighted F1, with macro recall as the
-tie-breaker. Small or unreliable classes are explicitly reported; they are not
-silently removed.
+matrices. Candidate models are selected using validation weighted F1, with
+macro recall as the tie-breaker. The selected model is then refit on the
+development data and scored once on a separate chronological test split. Small
+or unreliable classes are explicitly reported; they are not silently removed.
 
 Open `notebooks/model_training.ipynb` for the same workflow as a notebook.
 

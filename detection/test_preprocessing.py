@@ -7,6 +7,7 @@ import pandas as pd
 
 from detection.preprocessing import (
     combine_raw_csv_files,
+    expand_csv_paths,
     normalize_label,
     prepare_dataset,
 )
@@ -43,6 +44,7 @@ def test_prepare_dataset_cleans_and_saves_outputs() -> None:
             output_dir=root / "processed",
             pipeline_path=root / "models" / "preprocessing_pipeline.pkl",
             max_rows_per_class=10,
+            chunk_size=2,
         )
 
         assert report["rows_saved"] == 2
@@ -63,3 +65,14 @@ def test_combine_raw_csv_files_accepts_latin1(tmp_path: Path) -> None:
 
     assert len(combined) == 1
     assert "Label" in combined.columns
+
+
+def test_expand_csv_paths_expands_patterns_on_windows(tmp_path: Path) -> None:
+    first = tmp_path / "Monday.csv"
+    second = tmp_path / "Tuesday.csv"
+    first.write_text("Label\nBENIGN\n", encoding="utf-8")
+    second.write_text("Label\nPortscan\n", encoding="utf-8")
+
+    expanded = expand_csv_paths([tmp_path / "*.csv"])
+
+    assert expanded == [first, second]

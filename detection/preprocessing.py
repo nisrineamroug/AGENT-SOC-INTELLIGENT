@@ -5,6 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import argparse
+import sqlite3
+import tempfile
+from contextlib import closing
+from glob import glob
 from pathlib import Path
 from typing import Iterable
 
@@ -153,6 +157,25 @@ def combine_raw_csv_files(
     return combined
 
 
+def expand_csv_paths(csv_files: Iterable[Path]) -> list[Path]:
+    """Expand CSV path patterns consistently on Windows, macOS, and Linux."""
+    expanded: list[Path] = []
+    for csv_file in csv_files:
+        matches = sorted(
+            Path(match)
+            for match in glob(str(csv_file))
+            if Path(match).is_file()
+        )
+        if not matches and csv_file.is_file():
+            matches = [csv_file]
+        if not matches:
+            raise FileNotFoundError(f"No CSV files matched: {csv_file}")
+        expanded.extend(matches)
+    if not expanded:
+        raise ValueError("No CIC-IDS2017 CSV files were supplied.")
+    return list(dict.fromkeys(expanded))
+
+
 def drop_columns_with_leakage(frame: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     """Drop answer and identity fields that must not be model features."""
     lower_to_original = {str(column).lower(): str(column) for column in frame.columns}
@@ -192,55 +215,261 @@ def stratified_limit(
     return sampled, counts_after
 
 
+def _read_limited_dataset(
+    csv_files: list[Path],
+    max_rows_per_class: int,
+    random_state: int,
+    chunk_size: int,
+) -> tuple[pd.DataFrame, dict[str, object]]:
+    if max_rows_per_class < 1:
+        raise ValueError("max_rows_per_class must be at least 1.")
+    if chunk_size < 1:
+        raise ValueError("chunk_size must be at least 1.")
+
+    columns: list[str] = []
+    for csv_file in csv_files:
+        header = pd.read_csv(csv_file, nrows=0, encoding="latin-1")
+        for column in normalize_column_names(header).columns:
+            if column not in columns:
+                columns.append(column)
+
+    label_column = find_column(pd.DataFrame(columns=columns), "label")
+    if label_column is None:
+        raise ValueError("The CIC CSV files must contain a 'Label' column.")
+    timestamp_column = find_column(pd.DataFrame(columns=columns), "timestamp")
+
+    rng = np.random.default_rng(random_state)
+    reservoirs: dict[str, pd.DataFrame] = {}
+    class_counts: dict[str, int] = {}
+    missing_labels = 0
+    valid_rows = 0
+    unknown_rows = 0
+    unique_rows = 0
+    row_position = 0
+
+    with tempfile.TemporaryDirectory(prefix="cicids-deduplicate-") as temporary_dir:
+        seen_path = Path(temporary_dir) / "seen.sqlite3"
+        with closing(sqlite3.connect(seen_path)) as connection:
+            connection.execute("PRAGMA journal_mode=OFF")
+            connection.execute("PRAGMA synchronous=OFF")
+            connection.execute(
+                """
+                CREATE TABLE seen (
+                    fingerprint INTEGER PRIMARY KEY,
+                    first_position INTEGER NOT NULL UNIQUE
+                )
+                """
+            )
+            connection.execute(
+                "CREATE INDEX seen_position ON seen(first_position)"
+            )
+
+            for csv_file in csv_files:
+                try:
+                    chunks = pd.read_csv(
+                        csv_file,
+                        encoding="latin-1",
+                        low_memory=False,
+                        chunksize=chunk_size,
+                    )
+                    for chunk in chunks:
+                        chunk = normalize_column_names(chunk).reindex(columns=columns)
+                        chunk = replace_nonfinite(chunk)
+                        raw_labels = chunk[label_column]
+                        missing_mask = (
+                            raw_labels.isna()
+                            | raw_labels.astype(str).str.strip().eq("")
+                        )
+                        missing_labels += int(missing_mask.sum())
+                        chunk = chunk.loc[~missing_mask].copy()
+                        if chunk.empty:
+                            row_position += len(raw_labels)
+                            continue
+
+                        valid_rows += len(chunk)
+                        chunk["Canonical Label"] = chunk[label_column].map(normalize_label)
+                        unknown_rows += int(chunk["Canonical Label"].eq("Unknown").sum())
+                        if timestamp_column is not None:
+                            chunk["Timestamp UTC"] = convert_timestamp(
+                                chunk[timestamp_column]
+                            )
+
+                        chunk_positions = np.arange(
+                            row_position,
+                            row_position + len(raw_labels),
+                            dtype=np.int64,
+                        )[~missing_mask.to_numpy()]
+                        row_position += len(raw_labels)
+                        fingerprints = (
+                            pd.util.hash_pandas_object(chunk, index=False)
+                            .to_numpy(dtype=np.uint64)
+                            .view(np.int64)
+                        )
+                        with connection:
+                            connection.executemany(
+                                """
+                                INSERT OR IGNORE INTO seen
+                                    (fingerprint, first_position)
+                                VALUES (?, ?)
+                                """,
+                                zip(
+                                    fingerprints.tolist(),
+                                    chunk_positions.tolist(),
+                                ),
+                            )
+                            unique_positions = {
+                                int(row[0])
+                                for row in connection.execute(
+                                    """
+                                    SELECT first_position FROM seen
+                                    WHERE first_position >= ? AND first_position < ?
+                                    """,
+                                    (
+                                        int(chunk_positions.min()),
+                                        int(chunk_positions.max()) + 1,
+                                    ),
+                                )
+                            }
+                        unique_mask = np.isin(
+                            chunk_positions,
+                            np.fromiter(unique_positions, dtype=np.int64),
+                        )
+                        chunk = chunk.loc[unique_mask].copy()
+                        chunk.index = chunk_positions[unique_mask]
+                        unique_rows += len(chunk)
+
+                        for label, group in chunk.groupby(
+                            "Canonical Label",
+                            sort=False,
+                            dropna=False,
+                        ):
+                            label = str(label)
+                            seen_before = class_counts.get(label, 0)
+                            total_seen = seen_before + len(group)
+                            existing = reservoirs.get(label)
+                            if total_seen <= max_rows_per_class:
+                                selected = (
+                                    pd.concat([existing, group])
+                                    if existing is not None
+                                    else group
+                                )
+                            else:
+                                new_sample_size = int(
+                                    rng.hypergeometric(
+                                        len(group),
+                                        seen_before,
+                                        max_rows_per_class,
+                                    )
+                                )
+                                old_sample_size = max_rows_per_class - new_sample_size
+                                selected_parts: list[pd.DataFrame] = []
+                                if old_sample_size and existing is not None:
+                                    selected_parts.append(
+                                        existing.sample(
+                                            n=old_sample_size,
+                                            random_state=int(
+                                                rng.integers(0, np.iinfo(np.int32).max)
+                                            ),
+                                        )
+                                    )
+                                if new_sample_size:
+                                    selected_parts.append(
+                                        group.sample(
+                                            n=new_sample_size,
+                                            random_state=int(
+                                                rng.integers(0, np.iinfo(np.int32).max)
+                                            ),
+                                        )
+                                    )
+                                selected = pd.concat(selected_parts)
+                            reservoirs[label] = selected
+                            class_counts[label] = total_seen
+
+                except (UnicodeDecodeError, pd.errors.ParserError, OSError) as error:
+                    raise ValueError(
+                        f"Could not read CIC CSV {csv_file}: {error}"
+                    ) from error
+
+    if not valid_rows:
+        raise ValueError("No labeled CIC-IDS2017 rows were found.")
+
+    sampled = pd.concat(list(reservoirs.values())).sort_index().reset_index(drop=True)
+    class_counts_after = {
+        label: min(count, max_rows_per_class)
+        for label, count in class_counts.items()
+    }
+    return sampled, {
+        "rows_combined": valid_rows,
+        "duplicates_removed": valid_rows - unique_rows,
+        "rows_saved": len(sampled),
+        "unknown_labels": unknown_rows,
+        "missing_labels_removed": missing_labels,
+        "class_counts": class_counts_after,
+    }
+
+
 def prepare_dataset(
     csv_files: Iterable[Path],
     output_dir: Path,
     pipeline_path: Path,
     max_rows_per_class: int | None = 10_000,
     random_state: int = 42,
+    chunk_size: int = 20_000,
 ) -> dict[str, object]:
     """Run Lina's Step 1 end to end and save audit-friendly outputs."""
-    combined = combine_raw_csv_files(csv_files)
-    combined = normalize_column_names(combined)
-    combined = replace_nonfinite(combined)
+    csv_files = list(csv_files)
+    if max_rows_per_class is not None:
+        combined, preparation_stats = _read_limited_dataset(
+            csv_files,
+            max_rows_per_class=max_rows_per_class,
+            random_state=random_state,
+            chunk_size=chunk_size,
+        )
+        rows_combined = int(preparation_stats["rows_combined"])
+        duplicates_removed = int(preparation_stats["duplicates_removed"])
+        unknown_count = int(preparation_stats["unknown_labels"])
+        missing_label_count = int(preparation_stats["missing_labels_removed"])
+        class_counts_after = preparation_stats["class_counts"]
+    else:
+        combined = combine_raw_csv_files(csv_files)
+        combined = normalize_column_names(combined)
+        combined = replace_nonfinite(combined)
 
-    label_column = find_column(combined, "label")
-    if label_column is None:
-        raise ValueError("The CIC CSV files must contain a 'Label' column.")
+        label_column = find_column(combined, "label")
+        if label_column is None:
+            raise ValueError("The CIC CSV files must contain a 'Label' column.")
 
-    raw_label = combined[label_column]
-    missing_label_mask = raw_label.isna() | raw_label.astype(str).str.strip().eq("")
-    missing_label_count = int(missing_label_mask.sum())
+        raw_label = combined[label_column]
+        missing_label_mask = raw_label.isna() | raw_label.astype(str).str.strip().eq("")
+        missing_label_count = int(missing_label_mask.sum())
+        combined = combined.loc[~missing_label_mask].copy()
+        combined["Canonical Label"] = combined[label_column].map(normalize_label)
+        unknown_count = int(combined["Canonical Label"].eq("Unknown").sum())
+
+        timestamp_column = find_column(combined, "timestamp")
+        if timestamp_column is not None:
+            combined["Timestamp UTC"] = convert_timestamp(combined[timestamp_column])
+
+        rows_combined = len(combined)
+        combined = combined.drop_duplicates()
+        duplicates_removed = rows_combined - len(combined)
+        class_counts_after = (
+            combined["Canonical Label"].value_counts().astype(int).to_dict()
+        )
+
     if missing_label_count:
         LOGGER.warning(
             "Dropping %d rows with missing labels (empty CSV tail or missing Label value).",
             missing_label_count,
         )
-    combined = combined.loc[~missing_label_mask].copy()
-
-    combined["Canonical Label"] = combined[label_column].map(normalize_label)
-    unknown_count = int(combined["Canonical Label"].eq("Unknown").sum())
     if unknown_count:
-        raw_unknown = sorted(combined.loc[combined["Canonical Label"].eq("Unknown"), label_column].dropna().unique())
-        LOGGER.warning("Unknown raw labels retained for review: %s", raw_unknown)
-
-    timestamp_column = find_column(combined, "timestamp")
-    if timestamp_column is not None:
-        combined["Timestamp UTC"] = convert_timestamp(combined[timestamp_column])
-
-    before_duplicates = len(combined)
-    combined = combined.drop_duplicates()
-    duplicates_removed = before_duplicates - len(combined)
-
-    if max_rows_per_class is not None:
-        combined, class_counts_after = stratified_limit(
-            combined,
-            "Canonical Label",
-            max_rows_per_class=max_rows_per_class,
-            random_state=random_state,
+        label_column = find_column(combined, "label")
+        raw_unknown = sorted(
+            combined.loc[
+                combined["Canonical Label"].eq("Unknown"), label_column
+            ].dropna().unique()
         )
-    else:
-        class_counts_after = combined["Canonical Label"].value_counts().astype(int).to_dict()
+        LOGGER.warning("Unknown raw labels retained for review: %s", raw_unknown)
 
     feature_frame, dropped_feature_columns = drop_columns_with_leakage(combined)
     numeric_feature_columns: list[str] = []
@@ -309,7 +538,7 @@ def prepare_dataset(
     )
 
     report = {
-        "rows_combined": int(before_duplicates),
+        "rows_combined": int(rows_combined),
         "duplicates_removed": int(duplicates_removed),
         "rows_saved": int(len(combined)),
         "unknown_labels": int(unknown_count),
@@ -322,6 +551,7 @@ def prepare_dataset(
         "numeric_feature_columns": numeric_feature_columns,
         "timestamp_conversion": "CIC local capture time interpreted as UTC-3 fixed offset, then converted to UTC",
         "max_rows_per_class": max_rows_per_class,
+        "chunk_size": chunk_size if max_rows_per_class is not None else None,
         "random_state": random_state,
     }
     (output_dir / "preprocessing_report.json").write_text(
@@ -360,6 +590,12 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="Maximum retained rows per canonical class; use 0 for all rows.",
     )
     parser.add_argument("--random-state", type=int, default=42)
+    parser.add_argument(
+        "--chunk-size",
+        type=int,
+        default=20_000,
+        help="Rows per CSV chunk while applying the per-class cap.",
+    )
     return parser
 
 
@@ -368,11 +604,12 @@ def main() -> None:
     arguments = build_argument_parser().parse_args()
     max_rows = arguments.max_rows_per_class
     report = prepare_dataset(
-        csv_files=arguments.csv_files,
+        csv_files=expand_csv_paths(arguments.csv_files),
         output_dir=arguments.output_dir,
         pipeline_path=arguments.pipeline,
         max_rows_per_class=None if max_rows == 0 else max_rows,
         random_state=arguments.random_state,
+        chunk_size=arguments.chunk_size,
     )
     LOGGER.info("Preprocessing report: %s", json.dumps(report, indent=2))
 

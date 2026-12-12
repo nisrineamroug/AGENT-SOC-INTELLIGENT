@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent SOC Intelligent</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z' fill='%23338ced'/></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z" fill="currentColor"/><path d="m11 16 3.5 3.5L21 13" stroke="#0e1116" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><strong>Agent SOC</strong><span>Intelligent</span></div>
+      </div>
+      <nav id="nav">
+        <a href="#/overview" data-route="overview"><span class="ico">◧</span>Overview</a>
+        <a href="#/live" data-route="live"><span class="ico">◉</span>Live detection</a>
+        <a href="#/alerts" data-route="alerts"><span class="ico">≡</span>Alerts</a>
+        <a href="#/incidents" data-route="incidents"><span class="ico">⚑</span>Incidents</a>
+        <a href="#/model" data-route="model"><span class="ico">◇</span>Model &amp; evaluation</a>
+        <a href="#/reports" data-route="reports"><span class="ico">▤</span>Reports</a>
+        <a href="#/audit" data-route="audit"><span class="ico">⌚</span>Audit log</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="engine-status" class="engine-status"></div>
+        <a href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <h1 id="page-title">Overview</h1>
+        <div class="topbar-right">
+          <label class="analyst">Analyst
+            <input id="analyst-name" maxlength="40" autocomplete="off" placeholder="your name">
+          </label>
+        </div>
+      </header>
+      <main id="view" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="tooltip" role="tooltip" hidden></div>
+  <div id="toasts" aria-live="polite"></div>
+  <script src="/static/charts.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

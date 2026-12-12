@@ -41,17 +41,15 @@ def evaluate_saved_model(
         label_path,
         clean_path,
     )
-    x_train, x_test, y_train, y_test, split_method = chronological_split(
+    _x_train, x_test, y_train, y_test, split_method = chronological_split(
         features,
         labels,
         timestamps,
         test_fraction=test_fraction,
     )
-    del x_train, y_train
-
     model = joblib.load(model_path)
     predictions = model.predict(x_test)
-    canonical_labels = sorted(labels.unique().tolist())
+    canonical_labels = sorted(y_train.unique().tolist())
     overall = evaluate_predictions(y_test, predictions, canonical_labels)
     reliability = document_class_reliability(
         overall,
@@ -61,10 +59,11 @@ def evaluate_saved_model(
 
     capture_day_report: dict[str, object] = {"not_available": True}
     if timestamps is not None:
+        test_timestamps = timestamps.loc[x_test.index]
         capture_day_report = evaluate_capture_days(
-            features,
-            labels,
-            timestamps,
+            x_test,
+            y_test,
+            test_timestamps,
             model,
         )
 
@@ -76,8 +75,8 @@ def evaluate_saved_model(
         "class_reliability": reliability,
         "capture_day_evaluation": capture_day_report,
         "selection_rule": (
-            "Best model should be chosen on weighted F1, using macro recall "
-            "as the tie-breaker, not accuracy alone."
+            "The model was selected using validation weighted F1 with macro "
+            "recall as the tie-breaker; these metrics are from the held-out test."
         ),
     }
 
